@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Filip Cihlář">
+<title>Scratch – proměnné · 8. ročník</title>
+<style>
+:root{--navy:#1A2D5C;--red:#C8102E;--green:#2e7d32;--line:#d5d9e2;--bg:#f4f6fa}
+*{box-sizing:border-box}
+html{scroll-padding:56px 0 66px}
+html,body{margin:0;padding:0;background:var(--bg);color:#1d1d1f;font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:18px;line-height:1.45}
+header{background:var(--navy);color:#fff;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header .t{font-weight:700;font-size:19px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:14px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.15)}
+.steps span.on{background:#FFBF00;color:#1d1d1f;font-weight:700}
+.steps span.ok{background:#4caf50}
+main{max-width:1180px;margin:0 auto;padding:12px 20px 100px}
+h1{color:var(--navy);font-size:27px;margin:2px 0 4px}
+h2{color:var(--navy);font-size:22px;margin:16px 0 6px}
+.lead{font-size:19px;color:#333;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:0 0 14px}
+.min{display:inline-block;background:#eef1f8;color:var(--navy);font-size:14px;font-weight:700;border-radius:10px;padding:2px 10px;margin-bottom:6px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:5px 20px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+button{font:inherit;cursor:pointer;border-radius:10px;border:0;padding:10px 18px;font-weight:700}
+.btn{background:var(--navy);color:#fff}
+.btn.big{font-size:18px;padding:8px 22px}
+.btn.green{background:#2e9e44}
+.btn.ghost{background:#e9ecf3;color:var(--navy)}
+.btn.flag{background:#4CAF50;color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(46,158,68,.25)}}
+/* bloky */
+.blk{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;min-height:30px;border-radius:7px;font-weight:600;font-size:15px;border:1px solid rgba(0,0,0,.18);white-space:nowrap;user-select:none}
+.blk.hat{border-radius:22px 22px 7px 7px;padding-top:10px}
+.inp{background:#fff;color:#333;border-radius:11px;padding:0 8px;font-weight:600;min-width:22px;text-align:center}
+.chip{display:inline-block;border-radius:6px;padding:0 7px;font-size:16px;font-weight:600;line-height:1.55;white-space:nowrap}
+/* skládačka */
+.puzzle{display:grid;grid-template-columns:260px 1fr 370px;gap:12px;align-items:start}
+@media (max-width:1000px){.puzzle{grid-template-columns:1fr 1fr}.puzzle .stagebox{grid-column:1/3}}
+.pal,.ws{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:150px}
+.ws{min-height:300px}
+.pal h3,.ws h3{margin:0 0 6px;font-size:14px;color:#555;font-weight:600}
+.cnt{display:inline-block;background:#1A2D5C;color:#fff;border-radius:10px;padding:0 8px;margin-left:4px}
+.cnt.full{background:#2e9e44}
+.pal .blk{display:flex;flex-wrap:wrap;width:max-content;max-width:100%;white-space:normal;margin:0 0 6px;cursor:pointer}
+.pal .blk:hover{filter:brightness(1.08);transform:translateX(3px)}
+.pal .gone{visibility:hidden;height:0;margin:0;padding:0;min-height:0;border:0}
+.ws{background:#f9fafc;background-image:radial-gradient(#dfe3ea 1px,transparent 1px);background-size:18px 18px}
+.ws .blk{cursor:pointer}
+.ws .blk:hover{outline:2px solid #c62828}
+.slot{height:9px;width:220px;margin:1px 0;border-radius:4px;cursor:pointer;border:1px dashed #cfd5e0}
+.slot:hover{background:#cfd8ea}
+.slot.on{height:26px;border:2px dashed #2e9e44;background:#eaf7ec;color:#2e7d32;font-size:14px;font-weight:700;display:flex;align-items:center;padding-left:8px;width:220px}
+.cb{display:inline-block}
+.cb .ctop{border-radius:7px 7px 0 0}
+.cb .cin{border-left:18px solid;margin-left:0;padding:3px 0 3px 6px;min-height:30px}
+.cb .cbot{height:16px;width:150px;border-radius:0 0 7px 7px;border:1px solid rgba(0,0,0,.18);border-top:0}
+.stagebox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;position:relative}
+.stagebox .msg{position:absolute;left:16px;right:16px;top:50px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.stagebar{display:flex;gap:5px;margin-bottom:6px;align-items:center}
+.stagebar .btn{padding:6px 8px;font-size:14px;white-space:nowrap}
+.cil{background:#fff;border:1px solid var(--line);border-left:6px solid #FFBF00;border-radius:10px;padding:8px 14px;margin:0 0 10px;font-size:17px;line-height:1.6}
+.cil span{white-space:nowrap}
+canvas{width:100%;border:1px solid #c9ced8;border-radius:6px;background:#fff;display:block}
+.msg{margin-top:10px;padding:7px 12px;border-radius:10px;font-weight:600;font-size:15px;display:none}
+.msg.bad{display:block;background:#fdecea;color:#b71c1c}
+.msg.good{display:block;background:#e8f5e9;color:#1b5e20}
+.msg.info{display:block;background:#eef1f8;color:var(--navy)}
+.help{font-size:15px;color:#555;margin:6px 0 0}
+/* kvíz */
+.q{margin-bottom:16px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.opt{background:#fff;border:2px solid var(--line);color:#1d1d1f;font-weight:600;padding:10px 16px}
+.opt:hover{border-color:var(--navy)}
+.opt.right{border-color:#2e9e44;background:#e8f5e9}
+.opt.wrong{border-color:#c62828;background:#fdecea}
+.exp{margin-top:8px;font-weight:600;display:none}
+.script{display:inline-flex;flex-direction:column;gap:3px;background:#f9fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:6px}
+/* úlohy */
+.uh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.hv{color:#FFAB19;font-size:22px;letter-spacing:2px}.hv span{color:#ddd}
+ol.kroky{margin:6px 0 8px 22px;padding:0}
+ol.kroky li{margin:6px 0;line-height:1.7}
+.ok b{color:var(--green)}.bonus b{color:var(--red)}
+.tip{background:#fff8e1;border-left:5px solid #FFBF00;padding:8px 12px;border-radius:6px;margin:10px 0;display:none}
+.sol{background:#f9fafc;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;display:none}
+.sol .r{margin:3px 0}
+.sol .note{color:var(--red);font-weight:600;margin-top:4px}
+.donebox{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.donebox label{font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px}
+.donebox input{width:22px;height:22px}
+.wrap{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.wrap ol{flex:1;min-width:380px}
+.summary{font-size:22px;font-weight:700;color:var(--navy);background:#eef1f8;border-radius:10px;padding:12px 16px;display:inline-block}
+.num{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;align-items:center;justify-content:center;margin-right:8px;flex:none}
+.li{display:flex;align-items:flex-start;margin:8px 0}
+[data-k]{cursor:pointer}
+.kat{display:inline-block;font-size:13px;font-weight:700;border-radius:10px;padding:1px 8px;margin-right:4px}
+</style>
+</head>
+<body>
+<header><div class="t">Scratch · 8. ročník</div><div class="steps" id="steps"></div></header>
+<main id="main"></main>
+<nav class="bottom">
+  <button class="btn ghost" id="prev">← Zpět</button>
+  <span id="pos" style="color:#777;font-size:15px"></span>
+  <button class="btn big" id="next">Další →</button>
+</nav>
+
+<script>
+"use strict";
+/* ---------- barvy kategorií (Scratch 3) ---------- */
+const KAT = {udalosti:["Události","#FFBF00","#1d1d1f"], pohyb:["Pohyb","#4C97FF","#fff"], vzhled:["Vzhled","#9966FF","#fff"],
+  ovladani:["Ovládání","#FFAB19","#1d1d1f"], vnimani:["Vnímání","#5CB1D6","#fff"], operatory:["Operátory","#59C059","#fff"],
+  promenne:["Proměnné","#FF8C1A","#fff"], pero:["Pero","#0FBD8C","#fff"]};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function label(t){ return esc(t).replace(/\[([^\]]*)\]/g,'<span class="inp">$1</span>')
+  .replace(/«([^»]*)»/g,'<span class="inp" style="background:#FF8C1A;color:#fff;border:1px solid #fff">$1</span>')
+  .replace(/⟪([^⟫]*)⟫/g,'<span class="inp" style="background:#59C059;color:#fff;border:2px solid #fff;border-radius:4px;padding:0 8px">$1</span>')
+  .replace(/⟨([^⟩]*)⟩/g,'<span class="inp" style="background:#5CB1D6;color:#fff;border:2px solid #fff;border-radius:4px;padding:0 10px">$1</span>'); }
+function blkHTML(b, extra=""){ const [,bg,fg]=KAT[b.kat];
+  return `<div class="blk${b.op==="hat"?" hat":""}" style="background:${bg};color:${fg}" ${extra}>${label(b.t)}</div>`; }
+function chip(kat, t){ const [,bg,fg]=KAT[kat]; return `<span class="chip" style="background:${bg};color:${fg}">${esc(t)}</span>`; }
+function md(s){ return s.replace(/\{(\w+):([^}]*)\}/g,(m,k,t)=>chip(k,t)); }
+
+/* ---------- uložený postup ---------- */
+const KEY="scratch8d-prom-"+location.pathname;
+let S = {screen:0, done:{}, bonus:{}, solved:{}};
+try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- mini scéna (souřadnice jako ve Scratchi: 480 × 360, střed 0,0) + proměnné s ukazatelem vlevo nahoře ---------- */
+class Stage{
+  constructor(canvas, init){ this.c=canvas; this.g=canvas.getContext("2d"); this.init=init; this.reset(); }
+  reset(){ const i=this.init; this.x=i.x; this.y=i.y; this.dir=i.dir; this.pen=false; this.lines=[];
+    this.vars=Object.assign({}, i.vars||{}); this.bubble=null; this.stopFlag=true; this.warn=false; this.draw(); }
+  edge(){ return Math.abs(this.x)+24>=240 || Math.abs(this.y)+24>=180; }
+  test(b){ return b.cond ? this.vars[b.cond[0]]===b.cond[1] : this.edge(); }
+  px(x){return x+240} py(y){return 180-y}
+  draw(){ const g=this.g; g.clearRect(0,0,480,360);
+    g.strokeStyle="#eef0f4"; g.lineWidth=1; g.beginPath(); g.moveTo(240,0); g.lineTo(240,360); g.moveTo(0,180); g.lineTo(480,180); g.stroke();
+    g.fillStyle="#b0b6c3"; g.font="12px Segoe UI"; g.textAlign="left"; g.textBaseline="alphabetic"; g.fillText("0, 0",244,176);
+    g.save(); g.translate(this.px(this.x),this.py(this.y)); g.rotate((this.dir-90)*Math.PI/180);
+    g.font="44px 'Segoe UI Emoji','Apple Color Emoji',sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("🐱",0,0);
+    g.restore();
+    if(this.bubble){ const bx=this.px(this.x)+18, by=this.py(this.y)-58; g.font="bold 18px Segoe UI"; const w=g.measureText(this.bubble).width+24;
+      g.fillStyle="#fff"; g.strokeStyle="#888"; g.lineWidth=2; g.beginPath(); g.roundRect(bx,by,w,36,14); g.fill(); g.stroke();
+      g.fillStyle="#333"; g.textAlign="left"; g.textBaseline="middle"; g.fillText(this.bubble,bx+12,by+18); }
+    /* ukazatel vlevo dole (ve Scratchi je vlevo nahoře, tady by ho zakryla hláška přes horní okraj scény) */
+    let my=360-46; for(const [k,v] of Object.entries(this.vars)){ g.font="bold 21px Segoe UI"; const w1=g.measureText(k).width, val=String(v), w2=Math.max(40,g.measureText(val).width+22);
+      g.fillStyle="#eef1f8"; g.strokeStyle="#c9ced8"; g.lineWidth=1; g.beginPath(); g.roundRect(8,my,w1+w2+32,38,7); g.fill(); g.stroke();
+      g.fillStyle="#333"; g.textAlign="left"; g.textBaseline="middle"; g.fillText(k,18,my+19);
+      g.fillStyle="#FF8C1A"; g.beginPath(); g.roundRect(w1+30,my+5,w2,28,14); g.fill(); g.fillStyle="#fff"; g.textAlign="center"; g.fillText(val,w1+30+w2/2,my+19); my-=44; }
+  }
+  sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+  async move(n){ const r=this.dir*Math.PI/180, x0=this.x, y0=this.y, x1=x0+n*Math.sin(r), y1=y0+n*Math.cos(r);
+    const steps=Math.max(8,Math.round(Math.abs(n)/8));
+    for(let k=1;k<=steps;k++){ if(this.stopFlag) return; this.x=x0+(x1-x0)*k/steps; this.y=y0+(y1-y0)*k/steps; this.draw(); await this.sleep(22); }
+    this.x=Math.round(x1); this.y=Math.round(y1); this.draw(); }
+  async exec(list){ for(const b of list){ if(this.stopFlag) return; await this.step(b); } }
+  async step(b){ const a=b.a||[];
+    switch(b.op){
+      case "hat": break;
+      case "goto": this.x=a[0]; this.y=a[1]; this.draw(); await this.sleep(150); break;
+      case "dir": this.dir=a[0]; this.draw(); await this.sleep(150); break;
+      case "say": this.bubble=a[0]; this.draw(); await this.sleep(a[1]*1000); this.bubble=null; this.draw(); break;
+      case "sayv": this.bubble=String(this.vars[a[0]]); this.draw(); await this.sleep(a[1]*1000); this.bubble=null; this.draw(); break;
+      case "set": this.vars[a[0]]=a[1]; this.draw(); await this.sleep(250); break;
+      case "change": this.vars[a[0]]+=a[1]; this.draw(); await this.sleep(250); break;
+      case "move": await this.move(a[0]); break;
+      case "wait": await this.sleep(a[0]*1000); break;
+      case "repeat": for(let i=0;i<a[0];i++){ if(this.stopFlag) return; await this.exec(b.kids||[]); } break;
+      case "until": { let n=0; const max=b.max||150; while(!this.test(b)){ if(this.stopFlag) return; if(++n>max){ this.warn=true; return; } await this.exec(b.kids||[]); await this.sleep(16); } break; }
+    }
+  }
+}
+const plain = t => t.replace(/[\[\]«»⟨⟩⟪⟫]/g,"");
+const allIds = tree => { const all=[]; (function walk(L){for(const n of L){all.push(n.id); if(n.kids) walk(n.kids);}})(tree); return all; };
+const VRAT = "klikni na něj (vrátí se vlevo), pak klikni na čárkovaný řádek tam, kam patří, a znovu na blok vlevo.";
+
+/* ---------- skládačky: proměnné ---------- */
+const PUZ = {
+  p1: { title:"Počítadlo kroků", min:"skládačka 1 · asi 3 minuty",
+    zad:"Kočka si v proměnné <b>kroky</b> počítá, kolikrát už šla. Poskládej program podle kroků, použij všechny bloky.<br><small>Opakování obejme bloky, které do něj přidáš. Až budeš chtít pokračovat <b>pod</b> opakováním, klikni na čárkovaný řádek pod oranžovou čelistí.</small>",
+    cil:["po kliknutí na vlajku","skočí na start vlevo (x: -180, y: 0)","nastaví kroky na 0","5× zopakuje: dopředu o 60 kroků, přičte 1 ke krokům a řekne, kolik jich je","řekne „Hotovo!“"],
+    sol:["h","g","v",["r",["f","c","s"]],"e"],
+    how:true,
+    hints:["Nahoře je po kliknutí na ⚑ a pod ním skoč na x: [-180] y: [0].",
+      "Pak nastav kroky na [0]. Vlevo dole na scéně vidíš, že v krabičce zůstalo 3 od minula. Proto ji před počítáním vysypeš.",
+      "Pak opakuj [5] krát a dovnitř: dopředu o [60] kroků, změň kroky o [1] a bublina «kroky» [1] sekund. Nejdřív přičti, pak řekni.",
+      "Pod opakování dej bublinu [Hotovo!]."],
+    init:{x:-180,y:0,dir:90,vars:{kroky:3}},
+    blocks:{ h:{kat:"udalosti",t:"po kliknutí na ⚑",op:"hat"}, g:{kat:"pohyb",t:"skoč na x: [-180] y: [0]",op:"goto",a:[-180,0]},
+      v:{kat:"promenne",t:"nastav kroky na [0]",op:"set",a:["kroky",0]}, r:{kat:"ovladani",t:"opakuj [5] krát",op:"repeat",a:[5],c:true},
+      f:{kat:"pohyb",t:"dopředu o [60] kroků",op:"move",a:[60]}, c:{kat:"promenne",t:"změň kroky o [1]",op:"change",a:["kroky",1]},
+      s:{kat:"vzhled",t:"bublina «kroky» [1] sekund",op:"sayv",a:["kroky",1]}, e:{kat:"vzhled",t:"bublina [Hotovo!] [2] sekund",op:"say",a:["Hotovo!",2]} },
+    order:["s","r","h","e","c","g","f","v"],
+    check(tree){ const all=allIds(tree);
+      if(all.length<8) return `Ve skriptu máš ${all.length} z 8 bloků. Přidej i ty ostatní.`;
+      if(tree[0].id!=="h") return "Skript musí začínat žlutým blokem „po kliknutí na ⚑“.";
+      const top=tree.map(n=>n.id), r=tree.find(n=>n.id==="r");
+      if(!r) return "Opakování musí být ve skriptu samo, ne schované uvnitř jiného bloku.";
+      const ins=r.kids.map(n=>n.id), navic=ins.filter(id=>!["f","c","s"].includes(id));
+      if(navic.length) return `Do opakování patří jen „dopředu o 60 kroků“, „změň kroky o 1“ a bublina s kroky. Blok „${plain(PUZ.p1.blocks[navic[0]].t)}“ máš uvnitř: ${VRAT}`;
+      if(ins.length<3) return "Do opakování patří tři bloky: dopředu o 60 kroků, změň kroky o 1 a bublina s kroky. Klikni do oranžové čelisti, ať je tam zelené místo, a pak na blok vlevo.";
+      if(top.indexOf("v")>top.indexOf("r")) return "„Nastav kroky na 0“ dej nad opakování. Krabička se musí vysypat dřív, než začne počítání.";
+      if(top.indexOf("g")>top.indexOf("r")) return "Kočku postav na start (skoč na x: -180 y: 0) ještě před opakováním.";
+      if(ins.indexOf("s")<ins.indexOf("c")) return "Takhle by kočka řekla 0, 1, 2, 3, 4. Uvnitř opakování nejdřív přičti (změň kroky o 1) a teprve pak řekni.";
+      if(top.indexOf("e")<top.indexOf("r")) return "Bublina Hotovo! patří pod opakování. Kočka ji řekne, až dojde.";
+      return true; } },
+  p2: { title:"Odpočet ke startu", min:"skládačka 2 · opakuj dokud + proměnná · asi 3 minuty",
+    zad:"Kolikrát se bude opakovat? Tak dlouho, <b>dokud odpočet nebude 0</b>. Poskládej program podle kroků, použij všechny bloky.",
+    cil:["po kliknutí na vlajku","skočí na start dole (x: 0, y: -120)","nastaví odpočet na 5","dokud není odpočet 0: řekne číslo a ubere 1","řekne „Start!“","otočí se nahoru (směr 0) a vyletí (150 kroků)"],
+    sol:["h","g","v",["u",["s","c"]],"e","d","m"],
+    hints:["Nahoře je po kliknutí na ⚑, pod ním skoč na x: [0] y: [-120] a nastav odpočet na [5].",
+      "Pak opakuj dokud nenastane ⟪«odpočet» = [0]⟫.",
+      "Dovnitř opakování: nejdřív bublina «odpočet» [1] sekund, pak změň odpočet o [-1]. Mínus znamená uber.",
+      "Pod opakování: bublina [Start!], nastav směr [0] (= nahoru) a dopředu o [150] kroků."],
+    init:{x:0,y:-120,dir:90,vars:{"odpočet":0}},
+    blocks:{ h:{kat:"udalosti",t:"po kliknutí na ⚑",op:"hat"}, g:{kat:"pohyb",t:"skoč na x: [0] y: [-120]",op:"goto",a:[0,-120]},
+      v:{kat:"promenne",t:"nastav odpočet na [5]",op:"set",a:["odpočet",5]},
+      u:{kat:"ovladani",t:"opakuj dokud nenastane ⟪«odpočet» = [0]⟫",op:"until",cond:["odpočet",0],max:7,c:true},
+      s:{kat:"vzhled",t:"bublina «odpočet» [1] sekund",op:"sayv",a:["odpočet",1]}, c:{kat:"promenne",t:"změň odpočet o [-1]",op:"change",a:["odpočet",-1]},
+      e:{kat:"vzhled",t:"bublina [Start!] [1] sekund",op:"say",a:["Start!",1]}, d:{kat:"pohyb",t:"nastav směr [0]",op:"dir",a:[0]},
+      m:{kat:"pohyb",t:"dopředu o [150] kroků",op:"move",a:[150]} },
+    order:["c","m","h","e","u","g","s","d","v"],
+    warn:"Opakování se točí pořád dokola a nikdy neskončí: odpočet je pořád 5, protože ho uvnitř opakování nic nezmenšuje. Blok „změň odpočet o -1“ patří dovnitř opakování.",
+    check(tree){ const all=allIds(tree);
+      if(all.length<9) return `Ve skriptu máš ${all.length} z 9 bloků. Přidej i ty ostatní.`;
+      if(tree[0].id!=="h") return "Skript musí začínat žlutým blokem „po kliknutí na ⚑“.";
+      const top=tree.map(n=>n.id), u=tree.find(n=>n.id==="u");
+      if(!u) return "Opakování musí být ve skriptu samo, ne schované uvnitř jiného bloku.";
+      const ins=u.kids.map(n=>n.id), navic=ins.filter(id=>!["s","c"].includes(id));
+      if(navic.length) return `Do opakování patří jen bublina s odpočtem a „změň odpočet o -1“. Blok „${plain(PUZ.p2.blocks[navic[0]].t)}“ máš uvnitř: ${VRAT}`;
+      if(!ins.includes("c")) return "Odpočet by se nikdy nezmenšil a opakování by se točilo pořád. Blok „změň odpočet o -1“ patří dovnitř opakování.";
+      if(!ins.includes("s")) return "Bublina s odpočtem patří dovnitř opakování. Kočka má říct každé číslo.";
+      if(top.indexOf("v")>top.indexOf("u")) return "„Nastav odpočet na 5“ dej nad opakování. Jinak by opakování začalo s nulou a skončilo hned.";
+      if(top.indexOf("g")>top.indexOf("u")) return "Kočku postav na start (skoč na x: 0 y: -120) ještě před opakováním.";
+      if(ins.indexOf("s")>ins.indexOf("c")) return "Takhle by kočka řekla 4, 3, 2, 1, 0. Uvnitř opakování nejdřív řekni a teprve pak uber.";
+      if(top.indexOf("e")<top.indexOf("u")||top.indexOf("d")<top.indexOf("u")||top.indexOf("m")<top.indexOf("u")) return "Start! a let nahoru patří pod opakování. Kočka vyletí, až odpočítá.";
+      if(top.indexOf("e")>top.indexOf("m")) return "Start! řekni dřív, než kočka vyletí.";
+      if(top.indexOf("d")>top.indexOf("m")) return "Nejdřív se otoč nahoru (nastav směr 0), teprve pak leť. Jinak kočka vyletí doprava.";
+      return true; } }
+};
+function Puzzle(key){
+  const P=PUZ[key]; let tree=[], used=new Set(), act={path:[],i:0}, stage=null;
+  function listAt(path){ let L=tree; for(const i of path) L=L[i].kids; return L; }
+  function render(){
+    const pal=P.order.map(id=>{ const b=P.blocks[id];
+      return used.has(id)?`<div class="blk gone"></div>`:blkHTML(b,`data-pal="${id}" title="Klikni – blok se přidá na místo ▶"`); }).join("");
+    const total=Object.keys(P.blocks).length, n=used.size;
+    $("#pal").innerHTML=`<h3>Bloky – použij všech ${total}. Klikni a blok se přidá na zelené místo.</h3>${n===total?'<p class="help"><b>Všechny bloky jsou ve skriptu.</b> Klikni na ✔ Zkontrolovat.</p>':pal}`;
+    $("#ws").innerHTML=`<h3>Skript <span class="cnt${n===total?" full":""}">${n} z ${total} bloků</span><br>klikni na blok = vrátí se zpátky · klikni na čárkovaný řádek = změníš zelené místo</h3>`+list([],tree);
+  }
+  function slot(path,i){ const on=act.path.join()===path.join()&&act.i===i;
+    return `<div class="slot${on?" on":""}" data-slot="${path.join(".")}|${i}">${on?"▶ sem přijde další blok":""}</div>`; }
+  function list(path,L){ let h=""; L.forEach((n,i)=>{ h+=slot(path,i); h+=node(path.concat(i),n); }); return h+slot(path,L.length); }
+  function node(path,n){ const b=P.blocks[n.id];
+    if(!b.c) return `<div>${blkHTML(b,`data-ws="${path.join(".")}" title="Klikni – vrátit zpět"`)}</div>`;
+    const [,bg,fg]=KAT[b.kat];
+    return `<div class="cb"><div class="blk ctop" style="background:${bg};color:${fg}" data-ws="${path.join(".")}" title="Klikni – vrátit zpět">${label(b.t)}</div>
+      <div class="cin" style="border-color:${bg}">${list(path,n.kids)}</div><div class="cbot" style="background:${bg}"></div></div>`;
+  }
+  function add(id){ if(stage) stage.stopFlag=true; const L=listAt(act.path); const n={id}; if(P.blocks[id].c) n.kids=[];
+    L.splice(act.i,0,n); used.add(id);
+    act = n.kids ? {path:act.path.concat(act.i),i:0} : {path:act.path,i:act.i+1}; msg(); render(); }
+  function remove(pathStr){ if(stage) stage.stopFlag=true; const p=pathStr.split(".").map(Number), i=p.pop(), L=listAt(p);
+    const [n]=L.splice(i,1); (function back(x){used.delete(x.id); (x.kids||[]).forEach(back);})(n);
+    act={path:[],i:tree.length}; msg(); render(); }
+  function msg(cls,t){ const m=$("#msg"); m.className="msg"+(cls?" "+cls:""); m.innerHTML=t||""; }
+  function toBlocks(L){ return L.map(n=>Object.assign({},P.blocks[n.id],{kids:n.kids?toBlocks(n.kids):undefined})); }
+  async function run(){
+    if(!tree.length){ msg("info","Skript je prázdný. Nejdřív přidej bloky."); return; }
+    stage.stopFlag=true; await stage.sleep(60); stage.reset();
+    if(tree[0].id!=="h"){ msg("bad","Kočka nic neudělá. Skript se spustí vlajkou jen tehdy, když nahoře je žlutý blok „po kliknutí na ⚑“."); return; }
+    stage.stopFlag=false; $("#run").disabled=true; await stage.exec(toBlocks(tree)); stage.stopFlag=true; $("#run").disabled=false;
+    if(stage.warn) msg("bad",P.warn||"Opakování se točí pořád dokola a nikdy neskončí.");
+  }
+  function solTree(spec){ return spec.map(x=>Array.isArray(x)?Object.assign({},P.blocks[x[0]],{kids:solTree(x[1])}):Object.assign({},P.blocks[x])); }
+  async function goal(){ stage.stopFlag=true; await stage.sleep(60); stage.reset(); msg("info","👀 Cíl: takhle to má vypadat. Dívej se na kočku – a pak to poskládej sám (sama)."); stage.stopFlag=false;
+    $("#goal").disabled=true; await stage.exec(solTree(P.sol)); stage.stopFlag=true; $("#goal").disabled=false; await stage.sleep(900); stage.reset(); }
+  function check(){ const r=P.check(tree);
+    if(r===true){ S.solved[key]=true; save(); msg("good","Správně! Kočka to teď předvede. Pak pokračuj tlačítkem Další."); $("#next").classList.add("pulse"); run(); }
+    else msg("bad",r); }
+  const how=P.how?`<div class="card" style="border-left:6px solid #2e9e44;padding:10px 16px"><b>Jak na to:</b> ⓪ nevíš, co má kočka dělat? klikni na <b>👀 Cíl</b> · ① klikni na blok vlevo – přesune se doprostřed do skriptu · ② spletl(a) ses? klikni na blok ve skriptu a vrátí se · ③ klikni na <b>⚑ Spustit</b>, dívej se na kočku a pak klikni na <b>Zkontrolovat</b>.</div>`:"";
+  const hints=P.hints?`<div style="margin:10px 0 0"><button class="btn ghost" id="hb" style="padding:6px 14px;width:100%">💡 Nápověda</button><ol id="hl" style="margin:6px 0 0 20px;padding:0;font-size:15px"></ol></div>`:"";
+  const cil=P.cil?`<div class="cil"><b>Co má kočka udělat:</b> ${P.cil.map((t,i)=>`<span>${"①②③④⑤⑥⑦⑧⑨"[i]} ${t}</span>`).join(" → ")}</div>`:"";
+  return { html:`<div class="min">${P.min||"spojovačka · asi 3 minuty"}</div><h1>${P.title}</h1><p class="lead">${P.zad}</p>${cil}${how}
+      <div class="puzzle"><div><div class="pal" id="pal"></div>${hints}</div><div class="ws" id="ws"></div>
+      <div class="stagebox"><div class="stagebar"><button class="btn ghost" id="goal" title="Kočka předvede, co má program dělat">👀 Cíl</button><button class="btn flag" id="run">⚑ Spustit</button><button class="btn ghost" id="stop" title="Zastavit">⏹</button>
+      <button class="btn green" id="chk">✔ Zkontrolovat</button><button class="btn ghost" id="rst" title="Začít znovu">↺</button></div>
+      <div class="msg" id="msg" style="margin:0 0 6px"></div><canvas id="cv" width="480" height="360"></canvas>
+      </div></div>`,
+    mount(){ stage=new Stage($("#cv"),P.init); render();
+      if(P.hints){ let hi=0; $("#hb").onclick=()=>{ if(hi>=P.hints.length) return; const li=document.createElement("li"); li.style.margin="4px 0"; li.innerHTML=label(P.hints[hi]); $("#hl").appendChild(li); li.scrollIntoView({block:"nearest"}); hi++;
+        $("#hb").textContent = hi<P.hints.length ? `💡 Další nápověda (${hi}/${P.hints.length})` : "💡 Víc nápověd není"; $("#hb").disabled = hi>=P.hints.length; }; }
+      $("#pal").onclick=e=>{ const t=e.target.closest("[data-pal]"); if(t) add(t.dataset.pal); };
+      $("#ws").onclick=e=>{ const b=e.target.closest("[data-ws]"); if(b){ remove(b.dataset.ws); return; }
+        const s=e.target.closest("[data-slot]"); if(s){ const [p,i]=s.dataset.slot.split("|"); act={path:p?p.split(".").map(Number):[],i:+i}; render(); } };
+      $("#goal").onclick=goal; $("#run").onclick=run; $("#stop").onclick=()=>{stage.stopFlag=true; $("#run").disabled=false;};
+      $("#chk").onclick=check; $("#rst").onclick=()=>{ stage.stopFlag=true; tree=[]; used.clear(); act={path:[],i:0}; stage.reset(); msg(); render(); };
+      if(S.solved[key]) msg("info","Tuhle skládačku už máš vyřešenou. Můžeš ji zkusit znovu, nebo jít dál."); },
+    unmount(){ if(stage) stage.stopFlag=true; } };
+}
+
+/* ---------- pomocník: blok jako obrázek ---------- */
+const b = (kat,t,op)=>blkHTML({kat,t,op});
+
+/* ---------- proměnná = krabička s nálepkou ---------- */
+function Krabicka(){
+  const scr=a=>`<div class="script">${a.join("")}</div>`;
+  const KQ=[
+    {s:[b("promenne","nastav body na [3]"),b("promenne","změň body o [2]"),b("promenne","změň body o [2]"),b("vzhled","bublina «body» [2] sekund")], o:["3","7","2"], ok:1,
+     e:"3, pak + 2 = 5, pak + 2 = 7. „Změň“ přičítá k tomu, co už v krabičce je."},
+    {s:[b("promenne","nastav body na [3]"),b("promenne","změň body o [2]"),b("promenne","nastav body na [10]"),b("vzhled","bublina «body» [2] sekund")], o:["15","10","5"], ok:1,
+     e:"„Nastav“ krabičku vysype a dá do ní nové číslo. Co v ní bylo předtím, zmizí."},
+    {s:[b("promenne","nastav body na [7]"),b("vzhled","bublina [body] [2] sekund")], o:["7","body","nic"], ok:1,
+     e:"Slovo napsané do bílého okénka kočka řekne doslova. Číslo z krabičky řekne, jen když do okénka vložíš oranžový oválek body."}];
+  const BTN=[["nastav body na [0]",v=>0],["změň body o [1]",v=>v+1],["změň body o [5]",v=>v+5],["změň body o [-1]",v=>v-1],["nastav body na [10]",v=>10]];
+  let val=3;
+  function ukaz(){ $("#kv").textContent=val; }
+  return { html:`<div class="min">proměnná · vysvětlení a ukázka · asi 4 minuty</div><h1>Proměnná = krabička s nálepkou</h1>
+    <p class="lead">Minule kočka nabíjela baterii: 40, 60, 80, 100. Číslo se měnilo, ale pořád to byla <b>baterie</b>. Místo, kam si program uloží číslo, se jmenuje <b>proměnná</b>. <b>Pod krabičkou jsou 3 otázky – sjeď dolů a odpověz.</b></p>
+    <div class="card" style="border-left:6px solid #FF8C1A">${LI("1",`<b>Nálepka</b> = jméno proměnné, třeba <b>body</b>. <b>Uvnitř</b> je vždycky jedno číslo.`)}
+      ${LI("2",`${chip("promenne","nastav body na 0")} krabičku vysype a dá do ní nové číslo.`)}
+      ${LI("3",`${chip("promenne","změň body o 1")} přičte k tomu, co uvnitř už je. Mínus ubírá: ${chip("promenne","změň body o -1")}.`)}
+      ${LI("4",`Oranžový oválek ${chip("promenne","body")} znamená „podívej se do krabičky“. Kočka pak řekne číslo, které je zrovna uvnitř.`)}</div>
+    <div class="wrap"><div class="card" style="text-align:center;min-width:220px">
+        <div style="display:inline-block;background:#FF8C1A;color:#fff;font-weight:700;border-radius:6px;padding:2px 14px;margin-bottom:-4px;position:relative;z-index:1">body</div>
+        <div style="width:170px;height:120px;margin:0 auto;border:4px solid #8d6e63;border-radius:6px;background:#f3e5d0;display:flex;align-items:center;justify-content:center">
+          <span id="kv" style="font-size:56px;font-weight:700;color:#5d4037">3</span></div>
+        <p class="help" style="margin-top:8px">V krabičce zůstalo 3 od minula.</p></div>
+      <div class="card" style="flex:1;min-width:380px"><b>Klikej na bloky a sleduj krabičku:</b>
+        <div style="display:flex;flex-direction:column;gap:6px;margin:8px 0;align-items:flex-start">${BTN.map((x,i)=>blkHTML({kat:"promenne",t:x[0]},`data-k="${i}" style="background:#FF8C1A;color:#fff;cursor:pointer"`)).join("")}</div>
+        <ol id="klog" style="margin:6px 0 0 20px;padding:0;font-size:16px"></ol></div></div>
+    <h2>Zkus to: co kočka řekne?</h2>`+KQ.map((x,i)=>`<div class="card q"><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><b>${i+1}.</b>${scr(x.s)}</div>
+      <div class="opts">${x.o.map((o,j)=>`<button class="opt" data-q="${i}" data-o="${j}">${o}</button>`).join("")}</div><div class="exp" id="kq${i}"></div></div>`).join(""),
+    mount(){ ukaz();
+      $("#main").onclick=e=>{ const k=e.target.closest("[data-k]");
+        if(k){ const x=BTN[+k.dataset.k], pred=val; val=x[1](val); ukaz(); const li=document.createElement("li");
+          li.innerHTML=`${esc(plain(x[0]))}: ${pred} → <b>${val}</b>`; $("#klog").appendChild(li); if($("#klog").children.length>6) $("#klog").firstChild.remove(); return; }
+        const t=e.target.closest(".opt"); if(!t) return; const i=+t.dataset.q, j=+t.dataset.o, x=KQ[i], ex=$("#kq"+i); ex.style.display="block";
+        if(j===x.ok){ t.classList.add("right"); ex.style.color="#1b5e20"; ex.innerHTML="✔ "+x.e; S.solved["kq"+i]=true; save(); } else { t.classList.add("wrong"); ex.style.color="#b71c1c"; ex.innerHTML="Ne. Zkus to znovu. Pomůže ti krabička nahoře."; } }; },
+    unmount(){ $("#main").onclick=null; } }; }
+/* ---------- jak na Scratch ---------- */
+function editorSVG(){
+  const cats=[["Pohyb","#4C97FF"],["Vzhled","#9966FF"],["Zvuk","#CF63CF"],["Události","#FFBF00"],["Ovládání","#FFAB19"],["Vnímání","#5CB1D6"],["Operátory","#59C059"],["Proměnné","#FF8C1A"]];
+  let s=`<svg viewBox="0 0 900 470" style="width:100%;max-width:900px;font-family:Segoe UI,Arial" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="900" height="40" fill="#855CD6"/><text x="16" y="26" fill="#fff" font-size="16" font-weight="700">Scratch</text>
+  <text x="100" y="26" fill="#fff" font-size="15">Soubor</text><text x="165" y="26" fill="#fff" font-size="15">Upravit</text>
+  <rect x="0" y="40" width="70" height="430" fill="#fff" stroke="#ddd"/>`;
+  cats.forEach(([n,c],i)=>{ s+=`<circle cx="35" cy="${70+i*48}" r="12" fill="${c}"/><text x="35" y="${96+i*48}" font-size="10" text-anchor="middle" fill="#555">${n}</text>`; });
+  s+=`<rect x="22" y="438" width="28" height="24" rx="4" fill="#4C97FF"/><text x="36" y="456" font-size="16" text-anchor="middle" fill="#fff" font-weight="700">+</text>
+  <rect x="70" y="40" width="190" height="430" fill="#f9f9f9" stroke="#ddd"/>
+  <rect x="85" y="70" width="150" height="28" rx="6" fill="#4C97FF"/><text x="95" y="89" font-size="13" fill="#fff">dopředu o 10 kroků</text>
+  <rect x="85" y="108" width="150" height="28" rx="6" fill="#4C97FF"/><text x="95" y="127" font-size="13" fill="#fff">otoč se ↻ o 15 stupňů</text>
+  <rect x="85" y="146" width="150" height="28" rx="6" fill="#4C97FF"/><text x="95" y="165" font-size="13" fill="#fff">skoč na x: 0 y: 0</text>
+  <rect x="260" y="40" width="370" height="430" fill="#fff" stroke="#ddd"/>
+  <rect x="300" y="110" width="150" height="34" rx="12" fill="#FFBF00"/><text x="312" y="132" font-size="13">po kliknutí na ⚑</text>
+  <rect x="300" y="144" width="150" height="28" rx="6" fill="#4C97FF"/><text x="312" y="163" font-size="13" fill="#fff">dopředu o 10 kroků</text>
+  <path d="M204 84 C 250 90, 255 150, 298 158" fill="none" stroke="#C8102E" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C8102E"/></marker></defs>
+  <rect x="630" y="40" width="270" height="430" fill="#e9f1fc" stroke="#ddd"/>
+  <circle cx="660" cy="62" r="11" fill="#4CAF50"/><text x="660" y="67" font-size="13" text-anchor="middle" fill="#fff">⚑</text>
+  <circle cx="690" cy="62" r="11" fill="#E53935"/><rect x="685" y="57" width="10" height="10" fill="#fff"/>
+  <rect x="645" y="82" width="240" height="180" fill="#fff" stroke="#bbb"/><text x="765" y="180" font-size="40" text-anchor="middle">🐱</text>
+  <rect x="645" y="275" width="240" height="185" fill="#fff" stroke="#bbb"/><text x="655" y="297" font-size="13" fill="#555">Postavy</text>
+  <rect x="660" y="310" width="60" height="60" rx="8" fill="#eef1f8" stroke="#855CD6" stroke-width="2"/><text x="690" y="350" font-size="30" text-anchor="middle">🐱</text>
+  <circle cx="855" cy="430" r="18" fill="#855CD6"/><text x="855" y="437" font-size="20" text-anchor="middle" fill="#fff">+</text>`;
+  const tag=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="15" fill="#C8102E"/><text x="${x}" y="${y+6}" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>`;
+  s+=tag(55,50,1)+tag(245,58,2)+tag(615,58,3)+tag(870,100,4)+tag(720,60,5)+tag(62,452,6)+tag(820,430,7)+`</svg>`;
+  return s;
+}
+function coordSVG(){
+  return `<svg viewBox="0 0 560 420" style="width:100%;max-width:560px;font-family:Segoe UI,Arial" xmlns="http://www.w3.org/2000/svg">
+  <rect x="40" y="30" width="480" height="360" fill="#fff" stroke="#888" stroke-width="2"/>
+  <line x1="40" y1="210" x2="520" y2="210" stroke="#999" stroke-width="2"/><line x1="280" y1="30" x2="280" y2="390" stroke="#999" stroke-width="2"/>
+  <text x="44" y="230" font-size="15" fill="#555">x: -240</text><text x="470" y="230" font-size="15" fill="#555">x: 240</text>
+  <text x="286" y="48" font-size="15" fill="#555">y: 180</text><text x="286" y="384" font-size="15" fill="#555">y: -180</text>
+  <text x="528" y="215" font-size="18" font-weight="700" fill="#4C97FF">x →</text><text x="268" y="22" font-size="18" font-weight="700" fill="#4C97FF">↑ y</text>
+  <circle cx="280" cy="210" r="6" fill="#C8102E"/><text x="290" y="200" font-size="15" font-weight="700" fill="#C8102E">x: 0, y: 0 (střed)</text>
+  <text x="130" y="222" font-size="34" text-anchor="middle">🐱</text><text x="130" y="262" font-size="15" font-weight="700" text-anchor="middle" fill="#1A2D5C">x: -150, y: 0</text>
+  <text x="430" y="120" font-size="15" font-weight="700" text-anchor="middle" fill="#1A2D5C">x: 150, y: 90</text><circle cx="430" cy="120" r="0"/>
+  <rect x="424" y="124" width="12" height="12" fill="#1A2D5C"/></svg>`;
+}
+const LI=(n,t)=>`<div class="li"><span class="num">${n}</span><div>${t}</div></div>`;
+const HOW=[
+  {html:()=>`<div class="min">Scratch · asi 1 minuta</div><h1>Otevři Scratch</h1>
+   <div class="card">${LI(1,`Otevři novou kartu (<b>Ctrl + T</b>) a napiš <b>scratch.mit.edu</b>.`)}
+   ${LI(2,`Nahoře klikni na <b>Tvořit</b> (anglicky <i>Create</i>). Otevře se prázdný projekt s kočkou. Přihlašovat se nemusíš.`)}
+   ${LI(3,`Je Scratch anglicky? Nahoře klikni na <b>zeměkouli</b> nebo na <b>Settings → Language</b> a vyber <b>Čeština</b>.`)}
+   ${LI(4,`Tuhle stránku (průvodce) nech otevřenou ve vedlejší kartě. Budeš se sem vracet.`)}</div>`},
+  {html:()=>`<div class="min">Scratch · asi 2 minuty</div><h1>Co je kde</h1>${editorSVG()}
+   <div class="card">${LI(1,`<b>Kategorie</b> – barevná kolečka. Klikneš a ukážou se bloky té barvy.`)}
+   ${LI(2,`<b>Bloky</b> – chytni blok myší a <b>přetáhni</b> ho doprostřed.`)}
+   ${LI(3,`<b>Plocha pro skript</b> – tady skládáš. Pustíš-li blok těsně pod jiný, <b>cvakne</b> se k němu. Blok smažeš tak, že ho přetáhneš zpátky doleva. <b>Pozor:</b> když táhneš blok, jdou s ním i všechny bloky pod ním. Chceš přesunout jen jeden? Spodní bloky nejdřív odtáhni stranou a pak je zase připoj.`)}
+   ${LI(4,`<b>Scéna</b> – tady se kočka hýbe.`)}
+   ${LI(5,`<b>Zelená vlajka</b> spustí program, <b>červené tlačítko</b> ho zastaví.`)}
+   ${LI(6,`<b>Rozšíření</b> (modré tlačítko s plusem úplně vlevo dole) – tady je <b>Pero</b> na kreslení. Dnes ho nepotřebuješ.`)}
+   ${LI(7,`<b>Nová postava</b> – kulaté tlačítko vpravo dole. Dnes stačí kočka.`)}</div>`},
+  {html:()=>`<div class="min">Scratch · asi 1 minuta</div><h1>Scéna má souřadnice</h1>
+   <p class="lead">Každé místo na scéně má dvě čísla: <b>x</b> (doleva, doprava) a <b>y</b> (dolů, nahoru). Uprostřed je 0, 0.</p>
+   <div class="wrap"><div style="flex:1;min-width:380px">${coordSVG()}</div>
+   <div class="card" style="flex:1;min-width:300px">${LI("x","Záporné x = vlevo, kladné x = vpravo.")}${LI("y","Záporné y = dole, kladné y = nahoře.")}
+   ${LI("↻",`Směr: ${chip("pohyb","nastav směr 90")} = kočka kouká doprava. 0 = nahoru, 180 = dolů, -90 = doleva.`)}
+   ${LI("!",`Proto každý program začíná ${chip("pohyb","skoč na x: … y: …")} – kočka pak startuje vždycky ze stejného místa.`)}</div></div>`}
+];
+
+/* ---------- jak vytvořit proměnnou ---------- */
+function varSVG(){
+  const tag=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="15" fill="#C8102E"/><text x="${x}" y="${y+6}" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>`;
+  return `<svg viewBox="0 0 420 300" style="width:100%;max-width:420px;font-family:Segoe UI,Arial" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="10" width="400" height="280" rx="10" fill="#fff" stroke="#bbb" stroke-width="2"/>
+  <path d="M10 20 Q10 10 20 10 H400 Q410 10 410 20 V56 H10 Z" fill="#855CD6"/><text x="210" y="40" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">Nová proměnná</text>
+  <text x="40" y="92" font-size="15" fill="#555">Nové jméno proměnné:</text>
+  <rect x="40" y="104" width="340" height="40" rx="6" fill="#fff" stroke="#855CD6" stroke-width="2"/><text x="54" y="130" font-size="17" fill="#1d1d1f">kroky</text>
+  <circle cx="52" cy="176" r="9" fill="#855CD6"/><circle cx="52" cy="176" r="4" fill="#fff"/><text x="68" y="181" font-size="15">Pro všechny postavy</text>
+  <circle cx="232" cy="176" r="9" fill="#fff" stroke="#999" stroke-width="2"/><text x="248" y="181" font-size="15" fill="#777">Jen pro tuto postavu</text>
+  <rect x="200" y="226" width="80" height="38" rx="8" fill="#fff" stroke="#bbb" stroke-width="2"/><text x="240" y="250" font-size="15" text-anchor="middle">Zrušit</text>
+  <rect x="294" y="226" width="80" height="38" rx="8" fill="#855CD6"/><text x="334" y="250" font-size="15" text-anchor="middle" fill="#fff" font-weight="700">OK</text>
+  ${tag(392,124,3)}${tag(34,206,4)}${tag(392,214,4)}</svg>`;
+}
+const HOWP={html:()=>`<div class="min">Scratch · asi 2 minuty</div><h1>Jak vytvořit proměnnou</h1>
+  <div class="wrap"><div class="card" style="flex:1;min-width:380px">
+  ${LI(1,`Vlevo klikni na oranžové kolečko <b>Proměnné</b>.`)}
+  ${LI(2,`Klikni na tlačítko <b>Vytvoř proměnnou</b>.`)}
+  ${LI(3,`Do okénka <b>Nové jméno proměnné:</b> napiš jméno, třeba <b>kroky</b>.`)}
+  ${LI(4,`Nech vybrané <b>Pro všechny postavy</b> a klikni na <b>OK</b>.`)}
+  ${LI(5,`Proměnná se objeví v Proměnných jako oranžový oválek ${chip("promenne","kroky")} a vlevo nahoře na scéně jako ukazatel s číslem.`)}
+  ${LI("!",`Ve Scratchi už je předem proměnná <b>moje proměnná</b>. V blocích ${chip("promenne","nastav … na 0")} a ${chip("promenne","změň … o 1")} klikni na šipku ▾ a vyber tu svoji.`)}</div>
+  <div style="flex:1;min-width:300px">${varSVG()}</div></div>`};
+/* ---------- úlohy ve Scratchi: proměnné (2. 12. 2026) ---------- */
+const U=[
+  {n:"Počítadlo kroků",hv:1,kat:["udalosti","pohyb","promenne","ovladani","vzhled"], z:"Tohle jsi skládal(a) v ukázkách jako skládačku 1. Teď to samé ve Scratchi.",
+   zad:"Kočka udělá 5 kroků po 60 a po každém řekne, kolikátý to byl. Nakonec řekne „Hotovo!“.",
+   kroky:["Vytvoř proměnnou <b>kroky</b> (návod je na předchozí obrazovce).",
+     "Přetáhni doprostřed {udalosti:po kliknutí na ⚑} a pod něj {pohyb:skoč na x: -180 y: 0}.",
+     "Z oranžových Proměnných přidej {promenne:nastav kroky na 0}. Šipkou v bloku vyber <b>kroky</b>, ne moje proměnná.",
+     "Přidej {ovladani:opakuj 10 krát} a 10 přepiš na 5.",
+     "Dovnitř opakování: {pohyb:dopředu o 60 kroků}, {promenne:změň kroky o 1} a {vzhled:bublina Ahoj! 2 sekund}.",
+     "Do bubliny místo Ahoj! vlož oranžový oválek {promenne:kroky} a 2 přepiš na 1.",
+     "Pod opakování: {vzhled:bublina Hotovo! 2 sekund}. Klikni na zelenou vlajku."],
+   ok:"Kočka postupně řekne 1, 2, 3, 4, 5 a číslo vlevo nahoře na scéně roste.", bonus:"Ať kočka udělá 10 kroků po 30. Stačí změnit dvě čísla. Která?",
+   tip:"Oválek kroky najdeš v Proměnných úplně nahoře. Chytni ho a pusť do bílého okénka v bublině, okénko se zvýrazní. Kočka říká pořád slovo „kroky“? Napsal(a) jsi ho do okénka. Je potřeba tam vložit oválek.",
+   res:[[0,"udalosti","po kliknutí na ⚑"],[0,"pohyb","skoč na x: -180 y: 0"],[0,"promenne","nastav kroky na 0"],[0,"ovladani","opakuj 5 krát"],
+     [1,"pohyb","dopředu o 60 kroků"],[1,"promenne","změň kroky o 1"],[1,"vzhled","bublina (kroky) 1 sekund"],[0,"vzhled","bublina Hotovo! 2 sekund"],
+     [null,null,"Bonus: opakuj 10 krát a dopředu o 30 kroků."]]},
+  {n:"Odpočet ke startu",hv:2,kat:["udalosti","pohyb","promenne","ovladani","operatory","vzhled"], z:"Tohle je skládačka 2 z ukázek.",
+   zad:"Kočka odpočítá 5, 4, 3, 2, 1, řekne „Start!“ a vyletí nahoru.",
+   kroky:["Vytvoř proměnnou <b>odpočet</b>. Starý skript odpoj od vlajky: chytni blok hned pod vlajkou a odtáhni ho i se vším pod ním stranou.",
+     "Pod vlajku dej {pohyb:skoč na x: 0 y: -120}, {pohyb:nastav směr 90} a {promenne:nastav odpočet na 5}.",
+     "Přidej {ovladani:opakuj dokud nenastane}. Do šestihranného okénka vlož zelený blok {operatory:○ = 50} z Operátorů.",
+     "Do levého okénka v zeleném bloku vlož oválek {promenne:odpočet}, do pravého napiš 0.",
+     "Dovnitř opakování: {vzhled:bublina (odpočet) 1 sekund} a pod ni {promenne:změň odpočet o -1}.",
+     "Pod opakování: {vzhled:bublina Start! 1 sekund}, {pohyb:nastav směr 0} a {pohyb:dopředu o 150 kroků}."],
+   ok:"Kočka řekne 5, 4, 3, 2, 1, Start! a vyletí nahoru. Odpočet vlevo nahoře skončí na 0.",
+   bonus:"Vyhoď z opakování blok {promenne:změň odpočet o -1} a spusť to. Proč to nekončí? Zastavíš to červeným tlačítkem.",
+   tip:"Pozor na pořadí uvnitř opakování: nejdřív bublina, pak „změň o -1“. Obráceně by kočka řekla 4, 3, 2, 1, 0. Blok nastav směr 90 na začátku je tam proto, aby kočka po dalším kliknutí na vlajku zase stála rovně.",
+   res:[[0,"udalosti","po kliknutí na ⚑"],[0,"pohyb","skoč na x: 0 y: -120"],[0,"pohyb","nastav směr 90"],[0,"promenne","nastav odpočet na 5"],
+     [0,"ovladani","opakuj dokud nenastane ⟨(odpočet) = 0⟩"],[1,"vzhled","bublina (odpočet) 1 sekund"],[1,"promenne","změň odpočet o -1"],
+     [0,"vzhled","bublina Start! 1 sekund"],[0,"pohyb","nastav směr 0"],[0,"pohyb","dopředu o 150 kroků"],
+     [null,null,"Bonus: odpočet zůstane pořád 5, takže podmínka „odpočet = 0“ nikdy neplatí a opakování nikdy neskončí."]]},
+  {n:"Chyť kočku: body",hv:3,kat:["udalosti","pohyb","promenne","vzhled"], z:"Hra: proměnná počítá body.",
+   zad:"Klikneš na kočku – dostaneš bod a kočka skočí jinam. Body se počítají vlevo nahoře.",
+   kroky:["Vytvoř proměnnou <b>body</b>. Starý skript odpoj od vlajky.",
+     "Pod vlajku dej {promenne:nastav body na 0}. Každá hra začíná od nuly.",
+     "Teď druhý skript. Z Událostí přetáhni {udalosti:po kliknutí na mě} a polož ho <b>vedle</b>, ne pod vlajku.",
+     "Pod něj {promenne:změň body o 1} a {pohyb:skoč na náhodná pozice}.",
+     "Klikni na vlajku a pak klikej na kočku."],
+   ok:"Po kliknutí kočka skočí jinam a body přibudou o 1. Vlajka vrátí body na 0.",
+   bonus:"Za 10 bodů výhra: do skriptu „po kliknutí na mě“ přidej dolů {ovladani:když tak}, do okénka {operatory:○ = 50} s {promenne:body} a 10, dovnitř {vzhled:bublina Vyhrál(a) jsi! 2 sekund}.",
+   tip:"Blok „po kliknutí na mě“ je v Událostech. Spustí se, když klikneš na kočku na scéně. Je to druhý skript, takže ho nepřipojuj pod vlajku.",
+   res:[[0,"udalosti","po kliknutí na ⚑"],[0,"promenne","nastav body na 0"],[null,null,"Druhý skript (vedle, ne pod vlajkou):"],
+     [0,"udalosti","po kliknutí na mě"],[0,"promenne","změň body o 1"],[0,"pohyb","skoč na náhodná pozice"],
+     [null,null,"Bonus (pod skoč na náhodná pozice):"],[0,"ovladani","když ⟨(body) = 10⟩ tak"],[1,"vzhled","bublina Vyhrál(a) jsi! 2 sekund"]]},
+  {n:"Hádej číslo (pro rychlé)",hv:4,kat:["udalosti","promenne","operatory","vnimani","ovladani","vzhled"], z:"Jen když máš úlohy 1–3 hotové. Program postav podle diagramu.",
+   zad:"Kočka si myslí číslo od 1 do 10 a ty hádáš, dokud se netrefíš.", diag:"hadani",
+   kroky:["Vytvoř proměnnou <b>číslo</b>. Starý skript odpoj od vlajky.",
+     "Pod vlajku {promenne:nastav číslo na 0} a do okénka místo 0 vlož zelený blok {operatory:náhodné číslo od 1 do 10}.",
+     "Ze světle modrého Vnímání přidej {vnimani:otázka Myslím si číslo od 1 do 10. Hádej!} (text v okénku přepiš).",
+     "Přidej {ovladani:opakuj dokud nenastane} s podmínkou {operatory:○ = 50}: vlevo {vnimani:odpověď}, vpravo oválek {promenne:číslo}.",
+     "Dovnitř opakování: {vzhled:bublina Vedle! 1 sekund} a {vnimani:otázka Zkus to znovu.}",
+     "Pod opakování: {vzhled:bublina Trefa! 2 sekund}."],
+   ok:"Hra se po každém špatném čísle ptá znovu a skončí, až se trefíš.",
+   bonus:"Napověz: místo „Vedle!“ řekni „Víc“, nebo „Míň“ – použij {ovladani:když tak jinak} a {operatory:○ > 50}.",
+   tip:"Odpověď, kterou napíšeš do okénka pod scénou, si Scratch uloží do bloku „odpověď“. Proto se porovnává odpověď = číslo.",
+   res:[[0,"udalosti","po kliknutí na ⚑"],[0,"promenne","nastav číslo na (náhodné číslo od 1 do 10)"],[0,"vnimani","otázka Myslím si číslo od 1 do 10. Hádej!"],
+     [0,"ovladani","opakuj dokud nenastane ⟨(odpověď) = (číslo)⟩"],[1,"vzhled","bublina Vedle! 1 sekund"],[1,"vnimani","otázka Zkus to znovu."],[0,"vzhled","bublina Trefa! 2 sekund"],
+     [null,null,"Bonus: uvnitř opakování místo bubliny Vedle! → když ⟨odpověď > číslo⟩ tak bublina Míň, jinak bublina Víc."]]}
+];
+function diagram(kind){
+  const box=(x,y,w,t)=>`<rect x="${x-w/2}" y="${y-17}" width="${w}" height="34" fill="#fff" stroke="#333" stroke-width="2"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="15">${t}</text>`;
+  const oval=(x,y,t)=>`<rect x="${x-50}" y="${y-14}" width="100" height="28" rx="14" fill="#fff" stroke="#333" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700">${t}</text>`;
+  const dia=(x,y,t)=>`<polygon points="${x},${y-28} ${x+75},${y} ${x},${y+28} ${x-75},${y}" fill="#fff" stroke="#333" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700">${t}</text>`;
+  const ar=p=>`<polyline points="${p}" fill="none" stroke="#333" stroke-width="2" marker-end="url(#m)"/>`;
+  const lab=(x,y,t)=>`<text x="${x}" y="${y}" font-size="13" font-weight="700" fill="#444">${t}</text>`;
+  const head=`<svg viewBox="0 0 360 340" style="width:300px" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>`;
+  if(kind==="hadani") return head+oval(110,22,"START")+ar("110,36 110,53")+box(110,70,170,"Myslím si číslo")+ar("110,87 110,108")+box(110,125,170,"Zeptám se")
+    +ar("110,142 110,167")+dia(110,195,"Uhodl?")+ar("185,195 245,195")+lab(189,188,"ne")+box(300,195,110,"Řeknu Vedle!")+ar("300,178 300,125 197,125")
+    +ar("110,223 110,253")+lab(116,238,"ano")+box(110,270,170,"Řeknu Trefa!")+ar("110,287 110,304")+oval(110,318,"KONEC")+`</svg>`;
+  return head+oval(110,22,"START")+ar("110,36 110,53")+box(115,70,210,"Napustím a zapnu konvici")+ar("110,87 110,167")+dia(110,195,"Vře voda?")+ar("185,195 245,195")
+    +lab(189,188,"ne")+box(300,195,110,"Počkám minutu")+ar("300,178 300,125 110,125")+ar("110,223 110,253")+lab(116,238,"ano")+box(110,270,190,"Zaliju čaj")
+    +ar("110,287 110,304")+oval(110,318,"KONEC")+`</svg>`;
+}
+function Task(i){ const u=U[i], n=i+1;
+  const hv=`<span class="hv">${"★".repeat(u.hv)}<span>${"★".repeat(5-u.hv)}</span></span>`;
+  const kat=u.kat.map(k=>`<span class="kat" style="background:${KAT[k][1]};color:${KAT[k][2]}">${KAT[k][0]}</span>`).join("");
+  const kroky=`<ol class="kroky">${u.kroky.map(s=>`<li>${md(s)}</li>`).join("")}</ol>`;
+  const res=u.res.map(([ind,k,t])=>k?`<div class="r" style="margin-left:${ind*28}px">${chip(k,t)}</div>`:`<div class="note">${esc(t)}</div>`).join("");
+  return { html:`<div class="min">ve Scratchi · úloha ${n} z ${U.length}</div>${u.z?`<p class="help" style="margin:0 0 8px">${u.z}</p>`:""}
+    <div class="card"><div class="uh"><h1 style="margin:0">Úloha ${n} · ${u.n}</h1>${hv}</div><div style="margin:6px 0">${kat}</div>
+    <p><b>Zadání:</b> ${u.zad}</p>${u.diag?`<div class="wrap">${kroky}<div>${diagram(u.diag)}</div></div>`:kroky}
+    <p class="ok"><b>Hotovo, když:</b> ${u.ok} Funguje? Dole zaškrtni <b>☑ Úloha ${n} funguje</b> a klikni na Další.</p><p class="bonus"><b>Bonus:</b> ${md(u.bonus)}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;position:sticky;bottom:58px;background:#fff;padding:6px 0;z-index:3"><button class="btn ghost" id="bt">💡 Nápověda</button><button class="btn ghost" id="bs">Ukázat hotový skript</button>
+    <div class="donebox" style="margin:0 0 0 12px;padding:0;border:0"><label><input type="checkbox" id="cd"> Úloha ${n} funguje</label><label><input type="checkbox" id="cb"> Bonus taky</label></div></div>
+    <div class="tip" id="tip">${u.tip}</div><div class="sol" id="sol"><b>Hotový skript</b> (odsazené bloky patří dovnitř opakování nebo podmínky):${res}</div></div>`,
+    mount(){ $("#bt").onclick=()=>{ const t=$("#tip"); t.style.display=t.style.display==="block"?"none":"block"; if(t.style.display==="block") t.scrollIntoView({block:"nearest"}); };
+      let ask=false;
+      $("#bs").onclick=()=>{ const s=$("#sol"), btn=$("#bs"); if(s.style.display==="block"){ s.style.display="none"; btn.textContent="Ukázat hotový skript"; ask=false; return; }
+        if(!ask){ ask=true; btn.textContent="Opravdu? Nejdřív zkus 💡. Klikni znovu."; return; }
+        s.style.display="block"; btn.textContent="Skrýt hotový skript"; s.scrollIntoView({block:"nearest"}); };
+      $("#cd").checked=!!S.done[n]; $("#cb").checked=!!S.bonus[n];
+      $("#cd").onchange=e=>{ S.done[n]=e.target.checked; save(); if(e.target.checked) $("#next").classList.add("pulse"); };
+      $("#cb").onchange=e=>{ S.bonus[n]=e.target.checked; save(); }; } }; }
+
+/* ---------- úvod a konec ---------- */
+/* CAST: "ukazky" = promenne.html (část 1 krabička + skládačky, potvrzení P1, návod na část 2), "ulohy" = promenne-ulohy.html (část 3 Scratch + odevzdání P3) */
+const CAST="ulohy";
+document.title = CAST==="ukazky" ? "Proměnné 1 – Ukázky · Scratch 8" : "Proměnné 3 – Úlohy · Scratch 8";
+const nulaBtn=`<p style="margin-top:18px"><button class="btn ghost" id="nula" style="font-size:14px;padding:6px 12px">Sedím u cizího počítače – začít od nuly</button></p>`;
+function mountNula(){ const x=$("#nula"); if(x) x.onclick=()=>{ try{ localStorage.removeItem(KEY); localStorage.removeItem(JM); }catch(e){} location.reload(); }; }
+const IntroUkazky={ html:`<h1>Scratch – proměnné</h1><p class="lead">Minule jsi poskládal(a) program s opakováním <b>dokud</b>. Dnes si program bude <b>pamatovat čísla</b>: počítat kroky, odpočítávat a sčítat body. Postupuj tlačítkem <b>Další</b> dole vpravo.</p>
+  <div class="card">${LI("A","<b>Krabička</b> (4 minuty) – co je proměnná. Klikáš na bloky a díváš se, co se stane s číslem v krabičce.")}
+  ${LI("B","<b>Dvě skládačky</b> (6 minut) – počítadlo kroků a odpočet. Poskládáš je tady na stránce a uvidíš, co kočka udělá.")}
+  ${LI("✔","<b>Potvrzení části 1</b> – na konci si stáhneš potvrzení se svým příjmením a přiložíš ho k zadání dnešní hodiny v Google učebně.")}</div>
+  <p class="help">Když nevíš, klikni na tlačítko 💡 Nápověda. Nápovědy se odkrývají postupně, jedna po druhé.</p>
+  <div class="card" style="border-left:6px solid #C8102E"><b>Ve 25. minutě hodiny jdeš na Scratch, ať jsi kdekoli.</b> Nemáš hotovo? Tlačítkem Další dojdi na <b>Potvrzení</b>, stáhni ho, přilož ho k zadání hodiny a otevři odkaz na Scratch (bod 3 v zadání).</div>${nulaBtn}`, mount(){ mountNula(); } };
+/* jméno žáka zůstává jen v jeho prohlížeči (localStorage), nikam se neposílá */
+const JM="scratch8d-jmeno";
+function getJm(){ try{ return localStorage.getItem(JM)||window._jm||""; }catch(e){ return window._jm||""; } }
+function setJm(v){ window._jm=v; try{ localStorage.setItem(JM,v); }catch(e){} }
+function bezDiakritiky(v){ return v.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9-]/g,""); }
+function fname(n){ const j=bezDiakritiky(getJm()); return (j?j.charAt(0).toUpperCase()+j.slice(1):"Prijmeni")+"_"+n; }
+const nameBox=()=>`<div style="margin:6px 0 12px 38px"><label style="font-weight:700">Příjmení (jen příjmení): <input id="jm" value="${esc(getJm())}" placeholder="např. Novák"
+  style="font:inherit;padding:6px 10px;border:2px solid #1A2D5C;border-radius:8px;width:220px"></label></div>`;
+function refreshFn(){ document.querySelectorAll(".fn").forEach(e=>{ e.textContent=fname(e.dataset.n)+(e.dataset.ext||""); }); }
+const fn=(n,ext)=>`<b class="fn" data-n="${n}" data-ext="${ext||""}">${fname(n)}${ext||""}</b>`;
+function mountName(after){ const i=$("#jm"); if(!i) return; i.oninput=()=>{ setJm(i.value.trim()); refreshFn(); const m=$("#dlmsg"); if(m) m.textContent=""; after&&after(); }; }
+
+const PUZ_LIST=[["p1","Skládačka 1 · Počítadlo kroků"],["p2","Skládačka 2 · Odpočet ke startu"]];
+function drawCert(c){ const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height);
+  g.fillStyle="#1A2D5C"; g.fillRect(0,0,c.width,70); g.fillStyle="#fff"; g.font="bold 28px Segoe UI, Arial"; g.fillText("Informatika 8.D · Scratch · proměnné – část 1",28,46);
+  g.fillStyle="#1d1d1f"; g.font="bold 40px Segoe UI, Arial"; g.fillText(getJm()||"(napiš příjmení)",28,130);
+  g.font="20px Segoe UI, Arial"; g.fillStyle="#555"; const d=new Date(); g.fillText(d.toLocaleDateString("cs-CZ")+"  "+d.toLocaleTimeString("cs-CZ",{hour:"2-digit",minute:"2-digit"}),28,165);
+  let y=215; g.font="24px Segoe UI, Arial";
+  const q=["kq0","kq1","kq2"].filter(k=>S.solved[k]).length; g.fillStyle=q===3?"#2e7d32":"#b71c1c"; g.fillText(q===3?"✔":"✖",28,y); g.fillStyle="#1d1d1f"; g.fillText(`Otázky ke krabičce: ${q} ze 3`,62,y); y+=38;
+  for(const [k,t] of PUZ_LIST){ const ok=!!S.solved[k]; g.fillStyle=ok?"#2e7d32":"#b71c1c"; g.fillText(ok?"✔":"✖",28,y); g.fillStyle="#1d1d1f"; g.fillText(t+(ok?"":" – nevyřešeno"),62,y); y+=38; } }
+const Odevzdej1={ get html(){ return `<div class="min">potvrzení části 1 · asi 1 minuta</div><h1>Ukázky máš za sebou – přilož potvrzení</h1>
+  <div class="card">${LI(1,"Napiš své příjmení. Do názvu souboru se samo napíše bez háčků a čárek.")}${nameBox()}
+  ${LI(2,`Klikni na tlačítko. Soubor ${fn("P1",".png")} se uloží do složky <b>Stažené soubory</b>.`)}
+  <div style="margin:6px 0 12px 38px"><button class="btn green" id="dl">⬇ Stáhnout potvrzení</button> <span id="dlmsg" class="help"></span></div>
+  ${LI(3,`V Google učebně otevři zadání dnešní hodiny → <b>Přidat nebo vytvořit → Soubor</b> → vyber ${fn("P1",".png")}. <b>Na Odevzdat zatím neklikej</b> – odevzdáváš až na konci hodiny.`)}</div>
+  <p class="help">Takhle vypadá tvoje potvrzení. Červený křížek = něco, co jsi nevyřešil(a). Můžeš se k tomu vrátit tlačítkem Zpět a stáhnout potvrzení znovu.</p>
+  <canvas id="cert" width="900" height="340" style="max-width:600px"></canvas>`; },
+  mount(){ const c=$("#cert"); drawCert(c); mountName(()=>drawCert(c));
+    $("#dl").onclick=()=>{ if(!getJm()){ $("#dlmsg").textContent="Nejdřív napiš příjmení."; $("#jm").focus(); return; }
+      $("#dlmsg").textContent="Ukládám…"; drawCert(c); c.toBlob(bl=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(bl); a.download=fname("P1")+".png"; document.body.appendChild(a); a.click(); a.remove();
+        $("#dlmsg").textContent="Staženo: "+fname("P1")+".png"; $("#next").classList.add("pulse"); },"image/png"); }; } };
+const Umime2={ get html(){ return `<div class="min">část 2 · Umíme to · asi 8 minut</div><h1>Část 2: Umíme to</h1>
+  <p class="lead">V zadání hodiny v Google učebně otevři odkaz na nástěnku (bod 2) a udělej cvičení, která tam jsou. <b>Z téhle části nic neodevzdáváš.</b><br><b>Ve 25. minutě hodiny skonči, ať jsi kdekoli,</b> a otevři odkaz na Scratch (bod 3 v zadání).</p>
+  <div class="card" style="border-left:6px solid #FF8C1A"><b>Když v Umíme to uvidíš zápis jako x = x + 1:</b> znamená to totéž co ve Scratchi ${chip("promenne","změň x o 1")}.
+   Vezmi, co je v krabičce x, přičti 1 a dej to zpátky do krabičky.</div>
+  <div class="card">${LI("→","Hotovo (nebo je 25. minuta)? Otevři odkaz na <b>Scratch</b> – bod 3 v zadání hodiny. Tam pokračuješ.")}</div>`; }, mount(){} };
+const IntroUlohy={ html:`<div class="min">část 3</div><h1>Scratch – proměnné</h1><p class="lead">Ukázky (část 1) a Umíme to (část 2) máš za sebou. Teď poskládáš programy s proměnnou ve skutečném Scratchi. Postupuj tlačítkem <b>Další</b>.<br>Sem jdeš nejpozději ve 25. minutě hodiny, i když části 1 a 2 nemáš celé.</p>
+  <div class="card">${LI("A","<b>Jak na proměnnou</b> (3 minuty) – otevřeš Scratch a vytvoříš první proměnnou.")}
+  ${LI("B","<b>Úlohy</b> – počítadlo kroků, odpočet, hra s body. Začni od jedničky. Kolik stihneš, tolik stačí.")}
+  ${LI("C","<b>Odevzdání</b> (4 minuty před koncem) – uložíš projekt, přiložíš ho k zadání hodiny v Google učebně a klikneš na <b>Odevzdat</b>.")}</div>
+  <p class="help">Když se zasekneš, u každé úlohy je tlačítko 💡 s nápovědou. Teprve když to opravdu nejde, podívej se na hotový skript.</p>${nulaBtn}`, mount(){ mountNula(); } };
+const End={ get html(){ const all=U.map((_,i)=>i+1), d=all.filter(n=>S.done[n]), bo=all.filter(n=>S.bonus[n]);
+  const sum=d.length?`Hotové úlohy: ${d.join(", ")}${bo.length?" · bonus: "+bo.join(", "):""}`:"Zatím žádná úloha označená jako hotová.";
+  return `<div class="min">4 minuty před koncem hodiny</div><h1>Ulož a odevzdej část 3</h1>
+  <div class="card">${LI(1,"Napiš své příjmení (stejně jako u části 1):")}${nameBox()}
+  ${LI(2,"Ve Scratchi nahoře klikni na <b>Soubor → Ulož do svého počítače</b>.")}
+  ${LI(3,`Objeví se okno s názvem? Napiš ${fn("P3")} a klikni na <b>Uložit</b>.<br>Stáhl se soubor sám (třeba jako <i>Můj projekt.sb3</i>)? V Chrome stiskni <b>Ctrl + J</b> → <b>Zobrazit ve složce</b>, soubor označ, stiskni <b>F2</b> a přepiš název na ${fn("P3")}.`)}
+  ${LI(4,`V Google učebně otevři zadání dnešní hodiny → <b>Přidat nebo vytvořit → Soubor</b> → vyber ${fn("P3",".sb3")}. (Potvrzení ${fn("P1",".png")} by tam už mělo být z ukázek.)`)}
+  ${LI(5,"Do <b>soukromého komentáře</b> opiš, kam jsi došel (došla):")}
+  <div style="margin:4px 0 10px 38px"><span class="summary">${sum}</span></div>
+  ${LI(6,"Klikni na <b>Odevzdat</b>.")}</div>
+  <p class="help">Zbývá čas? Vrať se k úloze, kterou jsi nedodělal(a), nebo zkus bonus. Tlačítkem Zpět se dostaneš ke každé úloze.</p>`; }, mount(){ mountName(); } };
+
+/* ---------- obrazovky ---------- */
+const PLAN={
+  ukazky:{secs:["Start","A · Krabička","B · Skládačky","Potvrzení","Část 2 · Umíme to"], screens:[
+    {sec:0,make:()=>IntroUkazky},
+    {sec:1,make:Krabicka},
+    {sec:2,make:()=>Puzzle("p1")},{sec:2,make:()=>Puzzle("p2")},
+    {sec:3,make:()=>Odevzdej1},{sec:4,make:()=>Umime2}]},
+  ulohy:{secs:["Start","A · Jak na proměnnou","B · Úlohy","C · Odevzdání"], screens:[
+    {sec:0,make:()=>IntroUlohy},
+    {sec:1,make:()=>({html:HOW[0].html(),mount(){}})},{sec:1,make:()=>({html:HOWP.html(),mount(){}})},
+    {sec:2,make:()=>Task(0)},{sec:2,make:()=>Task(1)},{sec:2,make:()=>Task(2)},{sec:2,make:()=>Task(3)},
+    {sec:3,make:()=>End}]}
+};
+const SCREENS=PLAN[CAST].screens, SECS=PLAN[CAST].secs;
+let cur=null;
+function show(i){ if(cur&&cur.unmount) cur.unmount(); S.screen=Math.max(0,Math.min(SCREENS.length-1,i)); save();
+  const sc=SCREENS[S.screen]; cur=sc.make(); $("#main").innerHTML=cur.html; cur.mount&&cur.mount();
+  $("#steps").innerHTML=SECS.map((s,k)=>`<span class="${k===sc.sec?"on":(k<sc.sec?"ok":"")}">${s}</span>`).join("");
+  $("#pos").textContent=`${S.screen+1} / ${SCREENS.length}`;
+  $("#prev").disabled=S.screen===0; $("#next").disabled=S.screen===SCREENS.length-1; $("#next").classList.remove("pulse");
+  $("#next").textContent = S.screen===0 ? "Začít →" : "Další →"; window.scrollTo(0,0); }
+$("#prev").onclick=()=>show(S.screen-1); $("#next").onclick=()=>show(S.screen+1);
+show(S.screen||0);
+</script>
+</body>
+</html>
