@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Filip Cihlář">
+<title>Test: strom složek</title>
+<style>
+  :root {
+    --navy: #3b2370; --zluta: #f2a900; --seda: #f0eef5; --text: #1a1a1a;
+    --ok: #2e7d32; --okbg: #e3f2e5; --chyba: #c62828; --chybabg: #fdecea; --bila: #fff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; background: var(--seda); color: var(--text); font-size: 22px; }
+  header { background: var(--navy); color: var(--bila); padding: 18px 24px; border-bottom: 6px solid var(--zluta);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header h1 { margin: 0; font-size: 34px; }
+  header .kdo { font-weight: bold; }
+  main { padding: 16px 24px 60px; max-width: 1100px; margin: 0 auto; }
+  h2 { color: var(--navy); margin: 0 0 6px; font-size: 28px; }
+  .uloha { background: var(--bila); border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; }
+  .body { float: right; background: var(--zluta); border-radius: 10px; padding: 2px 12px; font-weight: bold; font-size: 20px; }
+  .zadani { margin: 0 0 12px; }
+  .strom { background: #faf9fd; border: 2px solid #d8d2e6; border-radius: 12px; padding: 12px 16px; font-family: Consolas, monospace;
+    font-size: 20px; line-height: 1.55; white-space: pre; overflow-x: auto; margin: 0 0 14px; }
+  .bazen { display: flex; flex-wrap: wrap; gap: 10px; min-height: 58px; padding: 10px; border: 3px dashed #a99cc4; border-radius: 12px; margin-bottom: 14px; }
+  .karta { background: var(--zluta); border-radius: 10px; padding: 8px 14px; font-weight: bold; cursor: pointer; user-select: none;
+    font-family: Consolas, monospace; font-size: 20px; border: 3px solid transparent; }
+  .karta.vybrana { border-color: var(--navy); box-shadow: 0 0 0 3px var(--bila) inset; }
+  .stavba { font-family: Consolas, monospace; font-size: 20px; }
+  .radek { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  #u1cesta { overflow-wrap: anywhere; }
+  .slot { min-width: 230px; min-height: 46px; border: 3px dashed var(--navy); border-radius: 10px; display: flex; align-items: center;
+    padding: 4px 8px; cursor: pointer; background: #faf9fd; }
+  .slot.plny { border-style: solid; }
+  .slot .karta { cursor: pointer; }
+  .otazka { margin: 14px 0 6px; font-weight: bold; }
+  .moznosti { display: flex; flex-direction: column; gap: 8px; }
+  .moznosti label { display: flex; gap: 10px; align-items: center; background: var(--seda); border: 3px solid transparent;
+    border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .moznosti label.cesta span { font-family: Consolas, monospace; font-size: 19px; }
+  .moznosti input { width: 22px; height: 22px; accent-color: var(--navy); flex: none; }
+  .moznosti label:has(input:checked) { border-color: var(--navy); background: #e6e0f3; }
+  input[type=text], input[type=number], select { font: inherit; padding: 8px 12px; border: 3px solid var(--navy); border-radius: 10px; }
+  input[type=number] { width: 120px; }
+  button { font: inherit; font-weight: bold; padding: 12px 26px; border-radius: 12px; border: none; cursor: pointer; }
+  .hlavni { background: var(--navy); color: var(--bila); }
+  .vedlejsi { background: var(--bila); color: var(--navy); border: 3px solid var(--navy); }
+  .start { background: var(--bila); border-radius: 14px; padding: 20px 24px; max-width: 720px; }
+  .start p { margin: 0 0 14px; }
+  .pole { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .varianty { display: flex; gap: 12px; margin-bottom: 18px; }
+  .varianty button { border: 3px solid var(--navy); background: var(--bila); color: var(--navy); font-size: 26px; padding: 10px 34px; }
+  .varianty button.aktivni { background: var(--navy); color: var(--bila); }
+  .hlaska { color: var(--chyba); font-weight: bold; min-height: 28px; }
+  .vysledek { background: var(--bila); border-radius: 14px; padding: 22px 26px; max-width: 760px; border-top: 10px solid var(--zluta); }
+  .vysledek .velke { font-size: 64px; font-weight: bold; color: var(--navy); margin: 6px 0; }
+  .vysledek table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  .vysledek td { padding: 6px 8px; border-bottom: 1px solid #ddd; }
+  .vysledek td:last-child { text-align: right; font-weight: bold; }
+  .kod { font-family: Consolas, monospace; font-size: 34px; font-weight: bold; letter-spacing: 4px; background: var(--seda); padding: 4px 14px; border-radius: 8px; }
+  .pokyn { background: var(--zluta); border-radius: 12px; padding: 12px 16px; margin-top: 16px; }
+  .odevzdat { text-align: center; margin: 30px 0; }
+  @media print { header, .pokyn { display: none; } }
+</style>
+</head>
+<body>
+<header><h1>Test: strom složek</h1><div class="kdo" id="kdo"></div></header>
+<main>
+
+<!-- ÚVOD -->
+<section id="uvod" class="start">
+  <p>Test má 5 úloh a <b>10 bodů</b>. Máš na něj asi 15 minut. Odevzdáváš jen jednou.</p>
+  <div class="pole">
+    <label>Jméno a příjmení <input type="text" id="jmeno" autocomplete="off" size="22"></label>
+    <label>Třída <input type="text" id="trida" autocomplete="off" size="5" placeholder="7.A"></label>
+  </div>
+  <p><b>Varianta</b> (řekne ti ji učitel):</p>
+  <div class="varianty"><button data-v="A">A</button><button data-v="B">B</button></div>
+  <div class="hlaska" id="hlaska"></div>
+  <button class="hlavni" id="zacit">Začít test</button>
+</section>
+
+<!-- TEST -->
+<section id="test" hidden>
+  <div class="uloha">
+    <span class="body">4 body</span>
+    <h2>1. Postav strom podle cesty</h2>
+    <p class="zadani">Cesta k souboru: <b class="kod" style="font-size:22px;letter-spacing:0" id="u1cesta"></b><br>
+      Klikni na kartičku a pak na rámeček. Dvě kartičky jsou navíc. Kartičku z rámečku vrátíš kliknutím na ni.</p>
+    <div class="bazen" id="u1bazen"></div>
+    <div class="stavba" id="u1stavba"></div>
+  </div>
+
+  <div class="uloha">
+    <span class="body">3 body</span>
+    <h2>2. Čti strom</h2>
+    <p class="zadani">Takhle vypadají složky na disku C:. Odpověz na tři otázky.</p>
+    <div class="strom" id="strom"></div>
+    <div id="u2"></div>
+  </div>
+
+  <div class="uloha"><span class="body">1 bod</span><h2>3. Kam to uložíš?</h2><p class="zadani">Strom je stejný jako v úloze 2.</p><div id="u3"></div></div>
+  <div class="uloha"><span class="body">1 bod</span><h2>4. Najdi chybnou cestu</h2><p class="zadani">Strom je stejný jako v úloze 2.</p><div id="u4"></div></div>
+  <div class="uloha"><span class="body">1 bod</span><h2>5. Kolik složek?</h2><div id="u5"></div></div>
+
+  <div class="odevzdat">
+    <div class="hlaska" id="hlaska2"></div>
+    <button class="hlavni" id="odevzdat" style="font-size:28px;padding:16px 40px">Odevzdat test</button>
+  </div>
+</section>
+
+<!-- VÝSLEDEK -->
+<section id="vysledek" hidden>
+  <div class="vysledek" id="vysl"></div>
+  <div class="pokyn">Ukaž výsledek učiteli, nebo udělej snímek obrazovky (<b>Win + Shift + S</b>) a pošli ho do Google učebny.</div>
+</section>
+
+<!-- KONTROLA PRO UČITELE (adresa …/test/#kontrola) -->
+<section id="kontrola" class="start" hidden>
+  <h2>Kontrola kódu</h2>
+  <p>Opiš údaje z výsledku žáka. Když kód sedí, výsledek je pravý.</p>
+  <div class="pole">
+    <label>Jméno <input type="text" id="kJmeno" size="20"></label>
+    <label>Třída <input type="text" id="kTrida" size="5"></label>
+  </div>
+  <div class="pole">
+    <label>Varianta <select id="kVar"><option>A</option><option>B</option></select></label>
+    <label>Body <input type="number" id="kBody" min="0" max="10"></label>
+    <label>Pokus <input type="number" id="kPokus" min="1" value="1"></label>
+    <label>Datum <input type="text" id="kDatum" size="11"></label>
+  </div>
+  <p>Kód má být: <span class="kod" id="kKod">—</span></p>
+</section>
+
+</main>
+<script>
+"use strict";
+// ---------- zadání ----------
+// Správná odpověď je vždy první v poli moznosti; na obrazovce se možnosti zamíchají.
+const VARIANTY = {
+  A: {
+    u1: { slozky: ["Hudba", "Kytara", "Akordy"], soubor: "pisnicky.pdf", navic: ["Klavír", "Noty"] },
+    strom: [
+      ["Škola", [
+        ["7. ročník", [
+          ["Zeměpis", ["Asie.pptx", "mapa-Japonsko.png"]],
+          ["Fyzika", ["mereni-hustoty.xlsx"]]]],
+        ["Kroužky", [
+          ["Robotika", ["navod-robot.pdf"]]]]]],
+      ["Fotky", [
+        ["Výlet Krkonoše", ["IMG_0412.jpg"]],
+        ["Vánoce 2026", ["stromecek.jpg"]]]]],
+    u2: [
+      { o: "Jaká je cesta k souboru mereni-hustoty.xlsx?", cesta: true,
+        m: ["C:\\Škola\\7. ročník\\Fyzika\\mereni-hustoty.xlsx", "C:\\Škola\\Fyzika\\mereni-hustoty.xlsx",
+            "C:\\7. ročník\\Škola\\Fyzika\\mereni-hustoty.xlsx", "C:\\Škola\\7. ročník\\Zeměpis\\mereni-hustoty.xlsx"] },
+      { o: "Ve které složce přímo leží soubor navod-robot.pdf?", m: ["Robotika", "Kroužky", "Škola", "7. ročník"] },
+      { o: "Smažeš složku 7. ročník. Které soubory zmizí?",
+        m: ["Asie.pptx, mapa-Japonsko.png a mereni-hustoty.xlsx", "jen Asie.pptx a mapa-Japonsko.png",
+            "žádné – smaže se jen složka, soubory zůstanou", "všechno ve složce Škola"] }],
+    u3: { o: "Na výletě na Sněžku (Krkonoše) jsi vyfotil(a) novou fotku. Do které složky ji uložíš, aby byl v počítači pořádek?",
+          m: ["Výlet Krkonoše", "Fotky", "Vánoce 2026", "Zeměpis"] },
+    u4: { o: "Tři cesty jsou podle stromu správně. Která cesta je chybná?", cesta: true,
+          m: ["C:\\Fotky\\Výlet Krkonoše\\stromecek.jpg", "C:\\Fotky\\Vánoce 2026\\stromecek.jpg",
+              "C:\\Škola\\Kroužky\\Robotika\\navod-robot.pdf", "C:\\Škola\\7. ročník\\Zeměpis\\Asie.pptx"] },
+    u5: { o: "Kolik složek musíš otevřít od disku C:, než uvidíš soubor Asie.pptx?", r: 3 }
+  },
+  B: {
+    u1: { slozky: ["Hry", "Minecraft", "Snímky"], soubor: "hrad.png", navic: ["Roblox", "Světy"] },
+    strom: [
+      ["Dokumenty", [
+        ["Škola", [
+          ["Dějepis", ["Římané.docx", "casova-osa.png"]],
+          ["Přírodopis", ["herbar.pptx"]]]],
+        ["Kroužky", [
+          ["Florbal", ["rozpis-zapasu.pdf"]]]]]],
+      ["Obrázky", [
+        ["Tábor 2026", ["IMG_1180.jpg"]],
+        ["Narozeniny", ["dort.jpg"]]]]],
+    u2: [
+      { o: "Jaká je cesta k souboru herbar.pptx?", cesta: true,
+        m: ["C:\\Dokumenty\\Škola\\Přírodopis\\herbar.pptx", "C:\\Škola\\Přírodopis\\herbar.pptx",
+            "C:\\Dokumenty\\Přírodopis\\Škola\\herbar.pptx", "C:\\Dokumenty\\Škola\\Dějepis\\herbar.pptx"] },
+      { o: "Ve které složce přímo leží soubor rozpis-zapasu.pdf?", m: ["Florbal", "Kroužky", "Dokumenty", "Škola"] },
+      { o: "Smažeš složku Škola. Které soubory zmizí?",
+        m: ["Římané.docx, casova-osa.png a herbar.pptx", "jen Římané.docx a casova-osa.png",
+            "žádné – smaže se jen složka, soubory zůstanou", "všechno ve složce Dokumenty"] }],
+    u3: { o: "Na táboře jsi vyfotil(a) novou fotku. Do které složky ji uložíš, aby byl v počítači pořádek?",
+          m: ["Tábor 2026", "Obrázky", "Narozeniny", "Dokumenty"] },
+    u4: { o: "Tři cesty jsou podle stromu správně. Která cesta je chybná?", cesta: true,
+          m: ["C:\\Obrázky\\Tábor 2026\\dort.jpg", "C:\\Obrázky\\Narozeniny\\dort.jpg",
+              "C:\\Dokumenty\\Kroužky\\Florbal\\rozpis-zapasu.pdf", "C:\\Dokumenty\\Škola\\Dějepis\\Římané.docx"] },
+    u5: { o: "Kolik složek musíš otevřít od disku C:, než uvidíš soubor IMG_1180.jpg?", r: 2 }
+  }
+};
+
+// ---------- pomocné ----------
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); Object.assign(e, attrs); if (text != null) e.textContent = text; return e; };
+const zamichej = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dnes = () => { const d = new Date(); return d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear(); };
+function kod(jmeno, trida, v, body, pokus, datum) {
+  const s = [jmeno, trida, v, body, pokus, datum].map(x => String(x).trim().toLowerCase().replace(/\s+/g, " ")).join("|") + "|strom7";
+  let h = 2166136261;
+  for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(36).toUpperCase().padStart(7, "0").slice(-5);
+}
+
+// ---------- stav ----------
+let varianta = null, V = null, vybrana = null, hotovo = false;
+
+// ---------- úvod ----------
+document.querySelectorAll(".varianty button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".varianty button").forEach(x => x.classList.toggle("aktivni", x === b));
+  varianta = b.dataset.v;
+});
+$("zacit").onclick = () => {
+  if (V) return;
+  const j = $("jmeno").value.trim(), t = $("trida").value.trim();
+  if (j.split(/\s+/).length < 2) return $("hlaska").textContent = "Napiš jméno i příjmení.";
+  if (!t) return $("hlaska").textContent = "Napiš třídu.";
+  if (!varianta) return $("hlaska").textContent = "Vyber variantu A, nebo B.";
+  V = VARIANTY[varianta];
+  $("kdo").textContent = j + " · " + t + " · varianta " + varianta;
+  postavTest();
+  $("uvod").hidden = true; $("test").hidden = false; window.scrollTo(0, 0);
+  window.addEventListener("beforeunload", varuj);
+};
+function varuj(e) { if (!hotovo) { e.preventDefault(); e.returnValue = ""; } }
+
+// ---------- stavba testu ----------
+function postavTest() {
+  // Úloha 1
+  const u1 = V.u1;
+  $("u1cesta").textContent = "C:\\" + u1.slozky.join("\\") + "\\" + u1.soubor;
+  zamichej([...u1.slozky, u1.soubor, ...u1.navic]).forEach(n => $("u1bazen").append(karta(n)));
+  const st = $("u1stavba");
+  st.append(el("div", { className: "radek" }, "💽 C:"));
+  [...u1.slozky, u1.soubor].forEach((_, i) => {
+    const r = el("div", { className: "radek" });
+    r.style.paddingLeft = (i * 44 + 10) + "px";
+    r.append(el("span", {}, "└─ " + (i < 3 ? "📁" : "📄")));
+    const s = el("div", { className: "slot" }); s.dataset.i = i;
+    s.onclick = e => { if (e.target === s && vybrana) { vlozDoSlotu(s, vybrana); } };
+    r.append(s); st.append(r);
+  });
+  // Strom
+  $("strom").textContent = kresliStrom(V.strom);
+  // Úlohy 2–4
+  V.u2.forEach((q, i) => $("u2").append(otazka(q, "u2_" + i)));
+  $("u3").append(otazka(V.u3, "u3"));
+  $("u4").append(otazka(V.u4, "u4"));
+  // Úloha 5
+  const p = el("div"); p.append(el("p", { className: "otazka" }, V.u5.o));
+  const inp = el("input", { type: "number", id: "u5in", min: 0, max: 9 }); p.append(inp, el("span", {}, "  složky"));
+  $("u5").append(p);
+}
+function kresliStrom(uzly) {
+  const out = ["💽 C:"];
+  (function rek(seznam, pref) {
+    seznam.forEach((u, i) => {
+      const posl = i === seznam.length - 1, slozka = Array.isArray(u);
+      out.push(pref + (posl ? "└─ " : "├─ ") + (slozka ? "📁 " + u[0] : "📄 " + u));
+      if (slozka) rek(u[1], pref + (posl ? "   " : "│  "));
+    });
+  })(uzly, "");
+  return out.join("\n");
+}
+function karta(nazev) {
+  const k = el("div", { className: "karta" }, nazev);
+  k.onclick = e => {
+    e.stopPropagation();
+    if (k.parentElement.classList.contains("slot")) { $("u1bazen").append(k); k.parentElement?.classList.remove("plny"); obnovSloty(); odznac(); return; }
+    if (vybrana === k) return odznac();
+    odznac(); vybrana = k; k.classList.add("vybrana");
+  };
+  return k;
+}
+function odznac() { if (vybrana) vybrana.classList.remove("vybrana"); vybrana = null; }
+function vlozDoSlotu(s, k) {
+  const stara = s.querySelector(".karta"); if (stara) $("u1bazen").append(stara);
+  s.append(k); odznac(); obnovSloty();
+}
+function obnovSloty() { document.querySelectorAll(".slot").forEach(s => s.classList.toggle("plny", !!s.querySelector(".karta"))); }
+function otazka(q, jmeno) {
+  const d = el("div");
+  d.append(el("p", { className: "otazka" }, q.o));
+  const m = el("div", { className: "moznosti" });
+  zamichej(q.m.map((t, i) => [t, i])).forEach(([t, i]) => {
+    const l = el("label"); if (q.cesta) l.classList.add("cesta");
+    const r = el("input", { type: "radio", name: jmeno, value: i });
+    l.append(r, el("span", {}, t)); m.append(l);
+  });
+  d.append(m); return d;
+}
+const zvoleno = jmeno => { const r = document.querySelector(`input[name="${jmeno}"]:checked`); return r ? +r.value : null; };
+
+// ---------- odevzdání ----------
+let potvrzeno = false;
+$("odevzdat").onclick = () => {
+  const prazdne = document.querySelectorAll(".slot:not(.plny)").length
+    + ["u2_0", "u2_1", "u2_2", "u3", "u4"].filter(n => zvoleno(n) === null).length + ($("u5in").value === "" ? 1 : 0);
+  if (prazdne && !potvrzeno) { potvrzeno = true; $("hlaska2").textContent = `Nemáš vyplněno ${prazdne} ${prazdne === 1 ? "místo" : prazdne < 5 ? "místa" : "míst"}. Klikni znovu, jestli chceš odevzdat i tak.`; return; }
+  vyhodnot();
+};
+function vyhodnot() {
+  const u1 = V.u1, spravne1 = [...u1.slozky, u1.soubor];
+  let b1 = 0; document.querySelectorAll(".slot").forEach(s => { const k = s.querySelector(".karta"); if (k && k.textContent === spravne1[+s.dataset.i]) b1++; });
+  const b2 = ["u2_0", "u2_1", "u2_2"].filter(n => zvoleno(n) === 0).length;
+  const b3 = zvoleno("u3") === 0 ? 1 : 0, b4 = zvoleno("u4") === 0 ? 1 : 0;
+  const b5 = $("u5in").value !== "" && +$("u5in").value === V.u5.r ? 1 : 0;
+  const body = b1 + b2 + b3 + b4 + b5;
+  const j = $("jmeno").value.trim(), t = $("trida").value.trim(), datum = dnes();
+  const klic = "test-strom7|" + j.toLowerCase() + "|" + datum;
+  let pokus = 1;
+  try { pokus = (+localStorage.getItem(klic) || 0) + 1; localStorage.setItem(klic, pokus); } catch (e) { /* prohlížeč bez úložiště */ }
+  const cas = new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  hotovo = true; window.removeEventListener("beforeunload", varuj);
+  const radek = (n, z, ma) => `<tr><td>${n}</td><td>${z} / ${ma}</td></tr>`;
+  $("vysl").innerHTML =
+    `<div><b>${esc(j)}</b> · ${esc(t)} · varianta ${varianta}</div>
+     <div class="velke">${body} / 10 bodů</div>
+     <table>${radek("1. Postav strom podle cesty", b1, 4)}${radek("2. Čti strom", b2, 3)}${radek("3. Kam to uložíš?", b3, 1)}${radek("4. Najdi chybnou cestu", b4, 1)}${radek("5. Kolik složek?", b5, 1)}</table>
+     <div>${datum}, ${cas} · pokus č. ${pokus}</div>
+     <p>Kontrolní kód: <span class="kod">${kod(j, t, varianta, body, pokus, datum)}</span></p>`;
+  $("test").hidden = true; $("vysledek").hidden = false; window.scrollTo(0, 0);
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- kontrola pro učitele ----------
+if (location.hash === "#kontrola") {
+  $("uvod").hidden = true; $("kontrola").hidden = false; $("kDatum").value = dnes();
+  const prepocti = () => {
+    const ok = $("kJmeno").value.trim() && $("kBody").value !== "";
+    $("kKod").textContent = ok ? kod($("kJmeno").value, $("kTrida").value, $("kVar").value, +$("kBody").value, +$("kPokus").value || 1, $("kDatum").value) : "—";
+  };
+  document.querySelectorAll("#kontrola input, #kontrola select").forEach(x => x.oninput = prepocti);
+}
+</script>
+</body>
+</html>
