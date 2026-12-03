@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Filip Cihlář">
+<title>Schránka Kláry – pořádek v e-mailu</title>
+<style>
+  :root {
+    --navy: #3b2370; --zluta: #f2a900; --seda: #f0eef5; --text: #1a1a1a; --linka: #d8d2e6;
+    --ok: #2e7d32; --okbg: #e3f2e5; --chyba: #c62828; --chybabg: #fdecea; --pozor: #8a5a00; --pozorbg: #fff4d6; --bila: #fff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; background: var(--seda); color: var(--text); font-size: 19px; }
+  header { background: var(--navy); color: var(--bila); padding: 14px 22px; border-bottom: 6px solid var(--zluta);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header h1 { margin: 0; font-size: 30px; }
+  .urovne { display: flex; gap: 8px; align-items: center; }
+  .urovne button { background: transparent; color: var(--bila); border: 3px solid var(--bila); font-size: 18px; padding: 6px 18px; }
+  .urovne button.aktivni { background: var(--zluta); color: var(--text); border-color: var(--zluta); }
+  main { padding: 10px 18px 40px; max-width: 1500px; margin: 0 auto; }
+  button { font: inherit; font-weight: bold; padding: 8px 16px; border-radius: 10px; border: none; cursor: pointer; }
+  .hlavni { background: var(--navy); color: var(--bila); }
+  .vedlejsi { background: var(--bila); color: var(--navy); border: 3px solid var(--navy); }
+  .mala { font-size: 16px; padding: 5px 10px; }
+  input[type=text], select { font: inherit; padding: 6px 10px; border: 2px solid var(--navy); border-radius: 8px; background: var(--bila); }
+  .ukoly { background: var(--bila); border-radius: 14px; padding: 10px 18px; margin: 10px 0; }
+  .ukoly ol { margin: 4px 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+  .ukoly li { margin: 3px 0; break-inside: avoid; }
+  .posta { display: grid; grid-template-columns: 250px minmax(330px, 1fr) minmax(340px, 1.1fr); gap: 12px; height: max(480px, calc(100vh - 250px)); }
+  .panel { background: var(--bila); border-radius: 14px; overflow: auto; display: flex; flex-direction: column; }
+  .panel h2 { font-size: 20px; color: var(--navy); margin: 10px 14px 6px; }
+  .slozka { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px;
+    cursor: pointer; margin: 1px 6px; border: 3px solid transparent; }
+  .slozka:hover { background: var(--seda); }
+  .slozka.aktivni { background: #e6e0f3; font-weight: bold; }
+  .slozka.cil { border: 3px dashed var(--navy); background: #faf9fd; }
+  .slozka .jm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pocet { background: var(--navy); color: var(--bila); border-radius: 10px; padding: 0 8px; font-size: 15px; font-weight: bold; }
+  .smaz { background: none; color: #999; padding: 0 4px; font-size: 18px; }
+  .smaz:hover { color: var(--chyba); }
+  .oddel { border-top: 2px solid var(--linka); margin: 8px 10px; }
+  .nova { display: flex; gap: 6px; padding: 6px 10px 12px; }
+  .nova input { width: 100%; min-width: 0; }
+  .lista { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 2px solid var(--linka);
+    position: sticky; top: 0; background: var(--bila); z-index: 1; }
+  .lista input[type=text] { flex: 1 1 140px; min-width: 120px; }
+  .mail { display: grid; grid-template-columns: 26px 1fr auto; gap: 0 8px; padding: 7px 10px; border-bottom: 1px solid var(--linka);
+    cursor: pointer; align-items: start; }
+  .mail:hover { background: #faf9fd; }
+  .mail.otevreny { background: #e6e0f3; }
+  .mail input { width: 19px; height: 19px; margin-top: 3px; accent-color: var(--navy); }
+  .mail .od { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail .predmet { grid-column: 2 / 4; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+  .mail .datum { font-size: 15px; color: #666; }
+  .mail.neprecteny .od, .mail.neprecteny .predmet { font-weight: bold; color: var(--text); }
+  .mail .kde { font-size: 14px; background: var(--seda); border-radius: 6px; padding: 0 6px; margin-left: 4px; }
+  .sponka { font-size: 15px; }
+  .prazdno { padding: 30px 16px; color: #666; text-align: center; }
+  .cteni { padding: 14px 18px; }
+  .cteni h3 { margin: 0 0 8px; font-size: 24px; color: var(--navy); }
+  .hlavicka { font-size: 17px; color: #444; border-bottom: 2px solid var(--linka); padding-bottom: 8px; margin-bottom: 10px; }
+  .hlavicka b { color: var(--text); }
+  .adr { font-family: Consolas, monospace; font-size: 16px; }
+  .telo { white-space: pre-wrap; line-height: 1.4; }
+  .prilohy { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .priloha { background: var(--seda); border: 2px solid var(--linka); border-radius: 10px; padding: 6px 12px; cursor: pointer;
+    font-family: Consolas, monospace; font-size: 16px; font-weight: normal; color: var(--text); }
+  .odkaz { color: #1a56c4; text-decoration: underline; cursor: pointer; font-family: Consolas, monospace; font-size: 16px; }
+  .akce { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 12px; }
+  .info { border-radius: 10px; padding: 8px 12px; margin-top: 12px; }
+  .info.cervena { background: var(--chybabg); border-left: 6px solid var(--chyba); }
+  .info.seda { background: var(--seda); }
+  .info.zelena { background: var(--okbg); border-left: 6px solid var(--ok); }
+  .pravidla { background: var(--bila); border-radius: 14px; padding: 10px 18px; margin-top: 12px; }
+  .pravidla h2, .kontrola h2 { font-size: 22px; color: var(--navy); margin: 0 0 6px; }
+  .radek { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .pravidlo { background: var(--seda); border-radius: 10px; padding: 4px 4px 4px 12px; display: inline-flex; gap: 8px; align-items: center; margin: 3px 6px 3px 0; }
+  .kontrola { background: var(--bila); border-radius: 14px; padding: 12px 18px; margin-top: 12px; }
+  .bod { border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+  .bod.ok { background: var(--okbg); border-left: 6px solid var(--ok); }
+  .bod.chyba { background: var(--chybabg); border-left: 6px solid var(--chyba); }
+  .bod.pozor { background: var(--pozorbg); border-left: 6px solid var(--zluta); }
+  .bod ul { margin: 4px 0 0; padding-left: 22px; font-size: 17px; }
+  .hotovo { background: var(--zluta); border-radius: 12px; padding: 10px 16px; font-weight: bold; font-size: 22px; margin-top: 8px; }
+  @media (max-width: 1100px) { .posta { grid-template-columns: 200px 1fr; height: auto; } .posta .cteniPanel { grid-column: 1 / 3; } .ukoly ol { columns: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Schránka Kláry: pořádek v e-mailu</h1>
+  <div class="urovne"><span>Úroveň:</span><button data-u="zakladni" class="aktivni">Základní</button><button data-u="tezsi">Těžší</button></div>
+</header>
+<main>
+
+<section class="ukoly">
+  <b>Klára má v Doručené poště 20 e-mailů a nic nenajde. Udělej jí v poště systém.</b>
+  <ol>
+    <li><b>Vytvoř 3 až 6 složek</b> (vlevo dole). Název musí říct, co v nich je.</li>
+    <li><b>Roztřiď e-maily do složek:</b> přetáhni je myší, nebo je zaškrtni a vyber „Přesunout do…“.</li>
+    <li><b>Podvody nahlas jako spam.</b> Pozor, ne každá faktura je podvod.</li>
+    <li>Reklamu můžeš smazat. Důležité věci nemaž.</li>
+    <li><b>Najdi:</b> V kolik je sraz na exkurzi? <input type="text" id="odpoved" size="8" autocomplete="off" placeholder="hh:mm"></li>
+    <li class="jenTezsi" hidden><b>Těžší:</b> nastav pravidla (dole) a nech přijít novou poštu. Roztřídí se sama?</li>
+  </ol>
+</section>
+
+<section class="posta">
+  <div class="panel">
+    <h2>Složky</h2>
+    <div id="slozky"></div>
+    <div class="oddel"></div>
+    <div class="nova"><input type="text" id="novaJm" maxlength="30" placeholder="Název nové složky" autocomplete="off"><button class="hlavni mala" id="novaBtn">+</button></div>
+    <div class="nova" style="padding-top:0"><span id="novaHlaska" style="color:var(--chyba);font-size:16px"></span></div>
+  </div>
+  <div class="panel">
+    <div class="lista">
+      <input type="text" id="hledat" placeholder="🔍 Hledat v celé poště" autocomplete="off">
+      <span id="vybranoTxt" style="font-size:16px"></span>
+      <select id="hromadneKam"></select>
+      <button class="hlavni mala" id="hromadneBtn">Přesunout</button>
+    </div>
+    <div id="seznam"></div>
+  </div>
+  <div class="panel cteniPanel"><div class="cteni" id="cteni"></div></div>
+</section>
+
+<section class="pravidla jenTezsi" hidden>
+  <h2>Pravidla (filtry): pošta se roztřídí sama</h2>
+  <div class="radek">Když <b>odesílatel</b> (jméno nebo adresa) obsahuje
+    <input type="text" id="pravCo" size="18" placeholder="např. část adresy" autocomplete="off">
+    → přesuň do <select id="pravKam"></select>
+    <button class="hlavni mala" id="pravBtn">Přidat pravidlo</button>
+  </div>
+  <div id="pravSeznam"></div>
+  <div class="radek">
+    <button class="vedlejsi mala" id="pouzitBtn">Použít pravidla na Doručenou poštu</button>
+    <button class="hlavni mala" id="novaPostaBtn">📨 Přijde nová pošta (5 e-mailů)</button>
+    <span id="novaPostaTxt"></span>
+  </div>
+</section>
+
+<section class="kontrola">
+  <div class="radek"><button class="hlavni" id="kontrolaBtn">Zkontrolovat</button><button class="vedlejsi" id="resetBtn">Začít znovu</button></div>
+  <div id="vysledek"></div>
+</section>
+
+</main>
+<script>
+const SKOLA = "ukazkova-skola.cz", POSTA = "posta-ukazka.cz", OBCHOD = "pastelka-eshop.cz";
+const OBLAST = { skola: "škola", sport: "sport a kroužky", rodina: "rodina a kamarádi", nakupy: "nákupy a účty", reklama: "nákupy a účty", podvod: "podvod" };
+
+// kat: skola · sport · rodina · nakupy · reklama (smí se smazat) · podvod (patří do Spamu)
+const MAILY = [
+  { id: 1, od: "Ema Svobodová", adr: "ema.svobodova@" + POSTA, datum: "3. 12.", predmet: "Referát o řekách Afriky",
+    text: "Ahoj Kláro,\nposílám svoji část o Nilu. Přidej tam prosím Kongo a Niger.\nOdevzdáváme v pátek!\nEma", pril: ["nil.docx"], kat: "skola",
+    proc: "Spolužačka posílá svou část referátu – nic po tobě nechce, je to škola." },
+  { id: 2, od: "Mgr. Jana Dvořáková", adr: "dvorakova@" + SKOLA, datum: "3. 12.", predmet: "Exkurze do planetária ve středu 9. 12.",
+    text: "Milí sedmáci,\nve středu 9. 12. jedeme do planetária.\nSraz je v 7:45 před školou. S sebou 120 Kč a svačinu.\nNávrat kolem 13:00.\nJ. Dvořáková, třídní učitelka", pril: [], kat: "skola",
+    proc: "Třídní učitelka ze školní adresy – důležitá informace o exkurzi." },
+  { id: 3, od: "Trenér Tomáš Beneš", adr: "trener.benes@" + POSTA, datum: "2. 12.", predmet: "Trénink v pátek až v 16:30",
+    text: "Ahoj všichni,\nv pátek 4. 12. je hala obsazená, trénink začne až v 16:30. Konec v 18:00.\nTrenér", pril: [], kat: "sport",
+    proc: "Trenér posílá změnu tréninku." },
+  { id: 4, od: "Pixelka – podpora", adr: "podpora@pixelka-overeni.xyz", datum: "2. 12.", predmet: "Váš účet bude ZABLOKOVÁN!!!",
+    text: "Dobrý den,\nváš herní účet bude do 2 hodin ZABLOKOVÁN.\nPotvrďte své heslo na tomto odkazu:", odkaz: "pixelka-overeni.xyz/login", pril: [], kat: "podvod",
+    proc: "Adresa pixelka-overeni.xyz není adresa Pixelky, tlačí na spěch („do 2 hodin“) a chce heslo. Žádná slušná firma heslo e-mailem nechce." },
+  { id: 5, od: "Školní systém", adr: "info@" + SKOLA, datum: "2. 12.", predmet: "Nová známka: Zeměpis",
+    text: "Byla zapsána nová známka.\nPředmět: Zeměpis\nTest: Afrika\nZnámka: 1", pril: [], kat: "skola",
+    proc: "Oznámení ze školního systému – školní adresa." },
+  { id: 6, od: "Pastelka e-shop", adr: "faktury@" + OBCHOD, datum: "2. 12.", predmet: "Faktura k objednávce č. 48213",
+    text: "Dobrý den,\nděkujeme za nákup. V příloze posíláme fakturu k objednávce č. 48213 (penál a pastelky).\nZaplaceno kartou, nic dalšího nemusíte dělat.\nPastelka e-shop", pril: ["faktura-48213.pdf"], kat: "nakupy",
+    proc: "Tahle faktura je pravá: přišla z obchodu, kde Klára opravdu nakupovala (viz e-mail o odeslání), příloha je .pdf a nic po ní nechce." },
+  { id: 7, od: "Babička Alena", adr: "babicka.alena@" + POSTA, datum: "1. 12.", predmet: "Fotky z chalupy",
+    text: "Milá Kláro,\nposílám fotky z chalupy. Dědeček už ti spravil kolo.\nPusu, babička", pril: ["chalupa1.jpg", "chalupa2.jpg"], kat: "rodina",
+    proc: "Babička posílá fotky – rodina." },
+  { id: 8, od: "Městská knihovna", adr: "vypujcky@knihovna-ukazka.cz", datum: "1. 12.", predmet: "Výpůjčka končí v pondělí 7. 12.",
+    text: "Dobrý den,\nvýpůjčka knihy Hobit končí v pondělí 7. 12. Knihu vraťte, nebo si ji prodlužte ve svém čtenářském účtu.\nMěstská knihovna", pril: [], kat: "nakupy",
+    proc: "Knihovna připomíná vrácení knihy – nic neplatíš, nikam neklikáš." },
+  { id: 9, od: "Ema Svobodová", adr: "ema.svobodova@" + POSTA, datum: "30. 11.", predmet: "Pozvánka na narozeniny 🎉",
+    text: "Kláro!\nV sobotu 12. 12. slavím narozeniny, od 15:00 u nás. Přijdeš?\nEma", pril: ["pozvanka.pdf"], kat: "rodina",
+    proc: "Kamarádka zve na narozeniny." },
+  { id: 10, od: "Kroužek robotiky", adr: "robotika@" + SKOLA, datum: "30. 11.", predmet: "Ve čtvrtek 10. 12. stavíme robota",
+    text: "Ahoj,\nve čtvrtek 10. 12. stavíme robota, který jezdí po čáře. Kdo má, ať si přinese nabitý tablet.\nVedoucí kroužku", pril: [], kat: "sport",
+    proc: "Pozvánka z kroužku robotiky." },
+  { id: 11, od: "Účetní oddělení", adr: "ucetni@fakt-ury.top", datum: "30. 11.", predmet: "NEUHRAZENÁ FAKTURA – poslední upozornění",
+    text: "Dobrý den,\nv příloze je faktura, kterou musíte uhradit do 24 hodin, jinak předáme věc exekutorovi.\nOtevřete přílohu ihned.", pril: ["faktura.pdf.exe"], kat: "podvod",
+    proc: "Příloha faktura.pdf.exe je program (.exe), ne PDF. Neznámý odesílatel, výhrůžky a spěch. Klára nic nekupovala." },
+  { id: 12, od: "Florbal Sokol", adr: "oddil@florbal-ukazka.cz", datum: "29. 11.", predmet: "Soustředění v lednu – přihláška",
+    text: "Dobrý den,\nod pátku 15. 1. do neděle 17. 1. jedeme na soustředění. Přihlášku vyplňte a odevzdejte trenérovi do konce prosince.\nFlorbal Sokol", pril: ["prihlaska.pdf"], kat: "sport",
+    proc: "Oddíl posílá přihlášku na soustředění." },
+  { id: 13, od: "Trenér Tomáš Beneš", adr: "trener.benes@" + POSTA, datum: "29. 11.", predmet: "Fotky z turnaje",
+    text: "Gratuluju ke 3. místu! Fotky z neděle jsou v příloze.\nTrenér", pril: ["turnaj.zip"], kat: "sport",
+    proc: "Trenér posílá fotky z turnaje (zabalené v .zip)." },
+  { id: 14, od: "Táta", adr: "tata.novak@" + POSTA, datum: "29. 11.", predmet: "Video z výletu",
+    text: "Posílám video, jak jsi sjela tu červenou :)\nTáta", pril: ["vylet.mp4"], kat: "rodina",
+    proc: "Táta posílá video – rodina." },
+  { id: 15, od: "Výherní oddělení", adr: "vyhra@super-vyhra.top", datum: "28. 11.", predmet: "GRATULUJEME! Vyhrála jste nový mobil",
+    text: "Gratulujeme!\nByla jste vylosována jako výherkyně nového mobilu.\nStačí zaplatit poštovné 49 Kč a vyplnit číslo karty:", odkaz: "super-vyhra.top/vyhra", pril: [], kat: "podvod",
+    proc: "Klára do žádné soutěže nešla. Výhra, za kterou máš platit a dát číslo karty, je podvod." },
+  { id: 16, od: "Pastelka e-shop", adr: "objednavky@" + OBCHOD, datum: "28. 11.", predmet: "Objednávka č. 48213 je na cestě",
+    text: "Dobrý den,\nvaše objednávka č. 48213 (penál a pastelky) byla odeslána. Doručíme ji do 3 dnů.\nPastelka e-shop", pril: [], kat: "nakupy",
+    proc: "Obchod potvrzuje odeslání objednávky." },
+  { id: 17, od: "Pixelka", adr: "bezpecnost@pixelka.cz", datum: "28. 11.", predmet: "Nové přihlášení k vašemu účtu",
+    text: "Dobrý den,\nk vašemu účtu se někdo přihlásil z nového zařízení (Windows, Praha).\nPokud jste to byla vy, nic nedělejte.\nPokud ne, změňte si heslo přímo v aplikaci Pixelka.\nTým Pixelka", pril: [], kat: "nakupy",
+    proc: "Tohle je pravé upozornění: přišlo z adresy pixelka.cz, nechce heslo ani klikání na odkaz, jen radí změnit heslo v aplikaci." },
+  { id: 18, od: "Školní jídelna", adr: "jidelna@" + SKOLA, datum: "27. 11.", predmet: "Jídelníček na příští týden",
+    text: "Dobrý den,\nv příloze je jídelníček na příští týden. Obědy odhlašujte do 8:00 téhož dne.\nŠkolní jídelna", pril: ["jidelnicek.pdf"], kat: "skola",
+    proc: "Jídelníček ze školní jídelny." },
+  { id: 19, od: "Pastelka e-shop", adr: "novinky@" + OBCHOD, datum: "27. 11.", predmet: "Black Friday: −30 % na všechno!",
+    text: "Jen dnes sleva 30 % na pastelky, sešity a batohy!\nPastelka e-shop", pril: [], kat: "reklama",
+    proc: "Reklama – můžeš smazat, nebo dát k nákupům." },
+  { id: 20, od: "Mgr. Petr Malý", adr: "maly@" + SKOLA, datum: "27. 11.", predmet: "Informatika: úkol na příště",
+    text: "Ahoj,\ndo příští hodiny si doma v Průzkumníku zapni přípony souborů. Kdo nemá doma počítač, nevadí, ukážeme si to ve škole.\nP. Malý", pril: [], kat: "skola",
+    proc: "Učitel informatiky ze školní adresy." },
+];
+const NOVE = [
+  { id: 21, od: "Trenér Tomáš Beneš", adr: "trener.benes@" + POSTA, datum: "dnes", predmet: "Zítra trénink odpadá",
+    text: "Ahoj, zítra je trénink zrušený, hala je zavřená. Uvidíme se v úterý.\nTrenér", pril: [], kat: "sport", proc: "Trenér – sport." },
+  { id: 22, od: "Mgr. Jana Dvořáková", adr: "dvorakova@" + SKOLA, datum: "dnes", predmet: "Vánoční besídka v pátek 18. 12.",
+    text: "Milí sedmáci,\nv pátek 18. 12. bude ve třídě vánoční besídka. Domluvte se, kdo co přinese.\nJ. Dvořáková", pril: [], kat: "skola", proc: "Třídní učitelka – škola." },
+  { id: 23, od: "Pastelka e-shop", adr: "objednavky@" + OBCHOD, datum: "dnes", predmet: "Jak jste byla spokojená s nákupem?",
+    text: "Dobrý den,\nohodnoťte prosím svůj nákup č. 48213. Děkujeme!\nPastelka e-shop", pril: [], kat: "nakupy", proc: "Obchod, kde Klára nakupovala." },
+  { id: 24, od: "Babička Alena", adr: "babicka.alena@" + POSTA, datum: "dnes", predmet: "Kdy přijedete?",
+    text: "Kláro, kdy přijedete na Vánoce? Upeču vanilkové rohlíčky.\nBabička", pril: [], kat: "rodina", proc: "Babička – rodina." },
+  { id: 25, od: "Doručovací služba", adr: "dorucovani@balik-cz.info", datum: "dnes", predmet: "Váš balík nelze doručit",
+    text: "Váš balík čeká na doplatek 29 Kč. Zaplaťte do 12 hodin, jinak bude vrácen:", odkaz: "balik-cz.info/platba", pril: [], kat: "podvod",
+    proc: "Doplatek za balík přes cizí odkaz je častý podvod. Na nový druh spamu pravidlo nestačí – pomůže jen tlačítko Spam a vlastní hlava." },
+];
+const SYS = [{ id: "inbox", nazev: "Doručená pošta", ikona: "📥" }, { id: "spam", nazev: "Spam", ikona: "⚠️" }, { id: "kos", nazev: "Koš", ikona: "🗑️" }];
+const OBECNE = /^(nov[aá] slo[zž]ka.*|r[uů]zn[eé]|ostatn[ií]|slo[zž]ka ?\d*|v[sš]echno|n[eě]co|v[eě]ci|x+|a+|asdf.*|\d+|e-?maily?|po[sš]ta|d[uů]le[zž]it[eé])$/i;
+
+let S;
+function novyStav() {
+  return { kde: Object.fromEntries(MAILY.map(m => [m.id, "inbox"])), precteno: {}, vlastni: [], dalsiId: 1, aktivni: "inbox",
+    otevreny: null, vybrane: new Set(), pravidla: [], novaPrisla: false, uroven: S ? S.uroven : "zakladni", infoPril: null };
+}
+S = novyStav();
+
+const $ = id => document.getElementById(id);
+const tvar = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const vsechny = () => S.novaPrisla ? MAILY.concat(NOVE) : MAILY;
+const mail = id => vsechny().find(m => m.id === id);
+const slozky = () => SYS.slice(0, 1).concat(S.vlastni.map(v => ({ id: v.id, nazev: v.nazev, ikona: "📁", vlastni: true })), SYS.slice(1));
+const nazevSlozky = id => (slozky().find(s => s.id === id) || {}).nazev || "?";
+
+function render() {
+  document.querySelectorAll(".jenTezsi").forEach(e => e.hidden = S.uroven !== "tezsi");
+  document.querySelectorAll(".urovne button").forEach(b => b.classList.toggle("aktivni", b.dataset.u === S.uroven));
+  // složky
+  $("slozky").innerHTML = slozky().map(s => {
+    const v = vsechny().filter(m => S.kde[m.id] === s.id);
+    const nep = v.filter(m => !S.precteno[m.id]).length;
+    const cislo = s.id === "inbox" ? nep : v.length;
+    return `<div class="slozka${S.aktivni === s.id && !$("hledat").value ? " aktivni" : ""}" data-s="${s.id}">
+      <span class="jm">${s.ikona} ${esc(s.nazev)}</span><span>${cislo ? `<span class="pocet">${cislo}</span>` : ""}${s.vlastni ? `<button class="smaz" data-smaz="${s.id}" title="Smazat složku">×</button>` : ""}</span></div>`;
+  }).join("");
+  // výběr cíle
+  const moznosti = slozky().map(s => `<option value="${s.id}">${esc(s.nazev)}</option>`).join("");
+  $("hromadneKam").innerHTML = `<option value="">Přesunout do…</option>` + moznosti;
+  $("pravKam").innerHTML = S.vlastni.length ? S.vlastni.map(v => `<option value="${v.id}">${esc(v.nazev)}</option>`).join("") : `<option value="">nejdřív vytvoř složku</option>`;
+  $("vybranoTxt").textContent = S.vybrane.size ? `Vybráno: ${S.vybrane.size}` : "";
+  // seznam
+  const q = $("hledat").value.trim().toLowerCase();
+  const seznam = vsechny().filter(m => q ? (m.od + " " + m.adr + " " + m.predmet + " " + m.text + " " + m.pril.join(" ")).toLowerCase().includes(q) : S.kde[m.id] === S.aktivni)
+    .sort((a, b) => b.id > 20 && a.id <= 20 ? 1 : a.id > 20 && b.id <= 20 ? -1 : a.id - b.id);
+  $("seznam").innerHTML = seznam.length ? seznam.map(m => `
+    <div class="mail${S.precteno[m.id] ? "" : " neprecteny"}${S.otevreny === m.id ? " otevreny" : ""}" draggable="true" data-m="${m.id}">
+      <input type="checkbox" data-vyb="${m.id}"${S.vybrane.has(m.id) ? " checked" : ""} title="Vybrat">
+      <span class="od">${esc(m.od)}${q ? `<span class="kde">${esc(nazevSlozky(S.kde[m.id]))}</span>` : ""}</span>
+      <span class="datum">${m.pril.length ? '<span class="sponka">📎</span> ' : ""}${m.datum}</span>
+      <span class="predmet">${esc(m.predmet)}</span>
+    </div>`).join("") : `<div class="prazdno">${q ? "Nic nenalezeno." : S.aktivni === "inbox" ? "Doručená pošta je prázdná. 🎉" : "Složka je prázdná."}</div>`;
+  // čtení
+  const m = S.otevreny && mail(S.otevreny);
+  if (!m) { $("cteni").innerHTML = `<div class="prazdno">Klikni na e-mail a přečti si ho.</div>`; return; }
+  let info = "";
+  if (S.infoPril) {
+    const p = S.infoPril;
+    if (p.endsWith(".exe")) info = `<div class="info cervena"><b>STOP!</b> <span class="adr">${esc(p)}</span> není PDF. Platí poslední přípona: <b>.exe = program</b>. Kdo ho otevře, pustí do počítače cizí program. Tenhle e-mail patří do Spamu.</div>`;
+    else if (p.startsWith("http")) info = p;
+    else {
+      const typ = { pdf: "dokument PDF – otevře ho čtečka PDF", docx: "dokument Wordu", jpg: "fotka", mp4: "video", zip: "zabalené soubory – nejdřív je rozbalíš" }[p.split(".").pop()] || "soubor";
+      info = `<div class="info seda">Příloha <span class="adr">${esc(p)}</span>: ${typ}. V cvičení se přílohy neotvírají.</div>`;
+    }
+  }
+  $("cteni").innerHTML = `
+    <div class="akce">
+      <select id="jednoKam"><option value="">Přesunout do…</option>${moznosti}</select><button class="hlavni mala" id="jednoBtn">Přesunout</button>
+      <button class="vedlejsi mala" id="spamBtn">⚠️ Spam</button><button class="vedlejsi mala" id="kosBtn">🗑️ Smazat</button>
+    </div>
+    <h3>${esc(m.predmet)}</h3>
+    <div class="hlavicka">Od: <b>${esc(m.od)}</b> <span class="adr">&lt;${esc(m.adr)}&gt;</span><br>Komu: Klára <span class="adr">&lt;klara@${POSTA}&gt;</span> · ${m.datum} · složka: ${esc(nazevSlozky(S.kde[m.id]))}</div>
+    <div class="telo">${esc(m.text)}${m.odkaz ? `\n<span class="odkaz" id="odkazBtn">${esc(m.odkaz)}</span>` : ""}</div>
+    ${m.pril.length ? `<div class="prilohy">${m.pril.map(p => `<button class="priloha" data-pril="${esc(p)}">📎 ${esc(p)}</button>`).join("")}</div>` : ""}
+    ${info}`;
+}
+
+function presun(ids, kam) {
+  ids.forEach(id => { S.kde[id] = kam; S.vybrane.delete(id); });
+  if (S.otevreny && ids.includes(S.otevreny) && !$("hledat").value) { S.otevreny = null; S.infoPril = null; }
+  render();
+}
+
+// události – složky
+$("slozky").addEventListener("click", e => {
+  const smaz = e.target.closest("[data-smaz]");
+  if (smaz) {
+    const id = smaz.dataset.smaz;
+    vsechny().forEach(m => { if (S.kde[m.id] === id) S.kde[m.id] = "inbox"; });
+    S.vlastni = S.vlastni.filter(v => v.id !== id);
+    S.pravidla = S.pravidla.filter(p => p.kam !== id);
+    if (S.aktivni === id) S.aktivni = "inbox";
+    renderPravidla(); render(); return;
+  }
+  const s = e.target.closest("[data-s]");
+  if (s) { S.aktivni = s.dataset.s; $("hledat").value = ""; S.otevreny = null; S.infoPril = null; render(); }
+});
+$("slozky").addEventListener("dragover", e => { const s = e.target.closest("[data-s]"); if (s) { e.preventDefault(); s.classList.add("cil"); } });
+$("slozky").addEventListener("dragleave", e => { const s = e.target.closest("[data-s]"); if (s) s.classList.remove("cil"); });
+$("slozky").addEventListener("drop", e => {
+  const s = e.target.closest("[data-s]"); if (!s) return;
+  e.preventDefault();
+  const id = +e.dataTransfer.getData("text/plain");
+  const ids = S.vybrane.has(id) ? [...S.vybrane] : [id];
+  presun(ids, s.dataset.s);
+});
+function novaSlozka() {
+  const jm = $("novaJm").value.trim().replace(/\s+/g, " ");
+  const h = $("novaHlaska");
+  if (!jm) { h.textContent = "Napiš název."; return; }
+  if (slozky().some(s => s.nazev.toLowerCase() === jm.toLowerCase())) { h.textContent = "Taková složka už je."; return; }
+  if (S.vlastni.length >= 8) { h.textContent = "Víc složek ne – zase by byl chaos."; return; }
+  S.vlastni.push({ id: "u" + S.dalsiId++, nazev: jm });
+  $("novaJm").value = ""; h.textContent = ""; renderPravidla(); render();
+}
+$("novaBtn").onclick = novaSlozka;
+$("novaJm").addEventListener("keydown", e => { if (e.key === "Enter") novaSlozka(); });
+
+// události – seznam
+$("seznam").addEventListener("click", e => {
+  const cb = e.target.closest("[data-vyb]");
+  if (cb) { const id = +cb.dataset.vyb; cb.checked ? S.vybrane.add(id) : S.vybrane.delete(id); render(); return; }
+  const r = e.target.closest("[data-m]");
+  if (r) { S.otevreny = +r.dataset.m; S.precteno[S.otevreny] = true; S.infoPril = null; render(); }
+});
+$("seznam").addEventListener("dragstart", e => { const r = e.target.closest("[data-m]"); if (r) e.dataTransfer.setData("text/plain", r.dataset.m); });
+$("hromadneBtn").onclick = () => { const kam = $("hromadneKam").value; if (kam && S.vybrane.size) presun([...S.vybrane], kam); };
+$("hledat").addEventListener("input", render);
+
+// události – čtení
+$("cteni").addEventListener("click", e => {
+  const id = S.otevreny; if (!id) return;
+  if (e.target.id === "jednoBtn") { const kam = $("jednoKam").value; if (kam) presun([id], kam); }
+  else if (e.target.id === "spamBtn") presun([id], "spam");
+  else if (e.target.id === "kosBtn") presun([id], "kos");
+  else if (e.target.id === "odkazBtn") {
+    const m = mail(id);
+    S.infoPril = `<div class="info cervena">Odkaz vede na <span class="adr">${esc(m.odkaz.split("/")[0])}</span>. Podívej se na adresu odesílatele – je to opravdu ta firma? Na takový odkaz neklikej a heslo ani číslo karty nikam nepiš.</div>`;
+    render();
+  } else { const p = e.target.closest("[data-pril]"); if (p) { S.infoPril = p.dataset.pril; render(); } }
+});
+
+// pravidla
+function renderPravidla() {
+  $("pravSeznam").innerHTML = S.pravidla.length ? S.pravidla.map((p, i) =>
+    `<span class="pravidlo">odesílatel obsahuje „<b>${esc(p.co)}</b>“ → ${esc(nazevSlozky(p.kam))} <button class="smaz" data-psmaz="${i}">×</button></span>`).join("") : `<i>Zatím žádné pravidlo.</i>`;
+}
+$("pravBtn").onclick = () => {
+  const co = $("pravCo").value.trim(), kam = $("pravKam").value;
+  if (!co || !kam) return;
+  S.pravidla.push({ co, kam }); $("pravCo").value = ""; renderPravidla();
+};
+$("pravSeznam").addEventListener("click", e => { const b = e.target.closest("[data-psmaz]"); if (b) { S.pravidla.splice(+b.dataset.psmaz, 1); renderPravidla(); } });
+const podlePravidel = m => { const t = (m.od + " " + m.adr).toLowerCase(); const p = S.pravidla.find(p => t.includes(p.co.toLowerCase())); return p ? p.kam : null; };
+$("pouzitBtn").onclick = () => {
+  let n = 0;
+  vsechny().forEach(m => { if (S.kde[m.id] === "inbox") { const k = podlePravidel(m); if (k) { S.kde[m.id] = k; n++; } } });
+  $("novaPostaTxt").textContent = `Pravidla přesunula z Doručené pošty ${n} ${tvar(n, "e-mail", "e-maily", "e-mailů")}.`; render();
+};
+$("novaPostaBtn").onclick = () => {
+  if (S.novaPrisla) return;
+  S.novaPrisla = true; let n = 0;
+  NOVE.forEach(m => { const k = podlePravidel(m); S.kde[m.id] = k || "inbox"; if (k) n++; });
+  $("novaPostaBtn").disabled = true;
+  $("novaPostaTxt").innerHTML = `Přišlo 5 e-mailů. Pravidla jich roztřídila <b>${n}</b>, v Doručené poště zůstalo ${5 - n}.`;
+  render();
+};
+
+// úrovně
+document.querySelectorAll(".urovne button").forEach(b => b.onclick = () => { S.uroven = b.dataset.u; render(); });
+
+// kontrola
+function oblastSlozky(id, bez) {
+  const pocty = {};
+  MAILY.concat(NOVE).forEach(m => { if (m !== bez && S.kde[m.id] === id && m.kat !== "podvod" && (m.id <= 20 || S.novaPrisla)) pocty[OBLAST[m.kat]] = (pocty[OBLAST[m.kat]] || 0) + 1; });
+  return pocty;
+}
+function kontrola() {
+  const body = [], v = vsechny();
+  const vInbox = v.filter(m => S.kde[m.id] === "inbox");
+  body.push(vInbox.length ? { s: "chyba", t: `V Doručené poště ${tvar(vInbox.length, "zbývá 1 e-mail", `zbývají ${vInbox.length} e-maily`, `zbývá ${vInbox.length} e-mailů`)}. Všechny roztřiď.` } : { s: "ok", t: "Doručená pošta je prázdná." });
+
+  const obecne = S.vlastni.filter(f => OBECNE.test(f.nazev) || f.nazev.length < 3);
+  const plne = S.vlastni.filter(f => v.some(m => S.kde[m.id] === f.id));
+  const prazdne = S.vlastni.filter(f => !plne.includes(f));
+  if (S.vlastni.length < 3) body.push({ s: "chyba", t: `Máš ${S.vlastni.length} ${tvar(S.vlastni.length, "vlastní složku", "vlastní složky", "vlastních složek")}. Udělej aspoň 3.` });
+  else if (S.vlastni.length > 6) body.push({ s: "chyba", t: `Máš ${S.vlastni.length} složek. Víc než 6 je zase chaos – některé spoj.` });
+  else if (obecne.length) body.push({ s: "chyba", t: "Název složky musí říct, co v ní je.", d: obecne.map(f => `„${f.nazev}“ nic neříká – co v ní najdu?`) });
+  else body.push({ s: "ok", t: `Máš ${S.vlastni.length} ${tvar(S.vlastni.length, "složku", "složky", "složek")} s jasnými názvy.` });
+  if (prazdne.length) body.push({ s: "pozor", t: "Prázdná složka je zbytečná.", d: prazdne.map(f => `„${f.nazev}“ – dej do ní e-maily, nebo ji smaž (×).`) });
+
+  const podvody = v.filter(m => m.kat === "podvod");
+  const spatne = podvody.filter(m => S.kde[m.id] !== "spam" && S.kde[m.id] !== "kos");
+  const vKosi = podvody.filter(m => S.kde[m.id] === "kos");
+  if (spatne.length) body.push({ s: "chyba", t: `Podvody jsou ${podvody.length}, ve Spamu nebo Koši je jich ${podvody.length - spatne.length}.`, d: spatne.map(m => `„${m.predmet}“ (složka ${nazevSlozky(S.kde[m.id])}): ${m.proc}`) });
+  else body.push({ s: "ok", t: `Všechny ${podvody.length} podvody jsou pryč.` + (vKosi.length ? " Smazat je dobře, ale tlačítko Spam je lepší: schránka se z toho učí a příště je pozná sama." : "") });
+
+  const dulezite = v.filter(m => m.kat !== "podvod" && m.kat !== "reklama" && (S.kde[m.id] === "spam" || S.kde[m.id] === "kos"));
+  body.push(dulezite.length ? { s: "chyba", t: "Tyhle e-maily nejsou podvod ani reklama – vrať je do složky:", d: dulezite.map(m => `„${m.predmet}“: ${m.proc}`) } : { s: "ok", t: "Žádný důležitý e-mail není ve Spamu ani v Koši." });
+
+  const smichane = [], hinty = [];
+  plne.forEach(f => {
+    const p = oblastSlozky(f.id); const oblasti = Object.keys(p);
+    if (oblasti.length >= 3) smichane.push(`„${f.nazev}“ míchá ${oblasti.length} různé věci: ${oblasti.join(", ")}.`);
+    else if (oblasti.length === 2) {
+      const hlavni = oblasti.sort((a, b) => p[b] - p[a])[0];
+      v.filter(m => S.kde[m.id] === f.id && m.kat !== "podvod" && OBLAST[m.kat] !== hlavni).forEach(m => hinty.push(`„${m.predmet}“ je ve složce „${f.nazev}“ – patří tam? (${m.proc})`));
+    }
+  });
+  if (smichane.length) body.push({ s: "chyba", t: "Některé složky míchají moc různých věcí.", d: smichane });
+  else if (hinty.length) body.push({ s: "pozor", t: "Skoro dobře. Zkontroluj tyhle e-maily:", d: hinty });
+  else if (plne.length) body.push({ s: "ok", t: "Ve složkách nejsou smíchané různé věci." });
+
+  const odp = $("odpoved").value.replace(/\D/g, "");
+  body.push(odp === "745" || odp === "0745" ? { s: "ok", t: "Sraz na exkurzi v 7:45 – správně." } : { s: "chyba", t: odp ? "Sraz na exkurzi je jinak. Zkus Hledat (např. „exkurze“)." : "Doplň, v kolik je sraz na exkurzi (úkol 5)." });
+
+  if (S.uroven === "tezsi") {
+    if (!S.pravidla.length) body.push({ s: "chyba", t: "Těžší: nastav aspoň jedno pravidlo (dole pod poštou)." });
+    else if (!S.novaPrisla) body.push({ s: "chyba", t: "Těžší: klikni na „Přijde nová pošta“ a podívej se, kolik se roztřídí samo." });
+    else {
+      const legit = NOVE.filter(m => m.kat !== "podvod");
+      const samo = legit.filter(m => { const k = podlePravidel(m); if (!k) return false; const p = oblastSlozky(k, m); const h = Object.keys(p).sort((a, b) => p[b] - p[a])[0]; return h === OBLAST[m.kat]; });
+      body.push(samo.length >= 3 ? { s: "ok", t: `Pravidla správně roztřídila ${samo.length} ze ${legit.length} nových e-mailů. Podvod o balíku žádné pravidlo nechytí – nový podvod pozná jen člověk.` }
+        : { s: "pozor", t: `Pravidla správně roztřídila jen ${samo.length} ze ${legit.length} nových e-mailů. Tip: nejlíp funguje část adresy, která je u všech stejná (např. to, co je za @).` });
+    }
+  }
+  const chyby = body.filter(b => b.s === "chyba").length;
+  $("vysledek").innerHTML = body.map(b => `<div class="bod ${b.s}">${b.s === "ok" ? "✔" : b.s === "chyba" ? "✘" : "⚠"} ${esc(b.t)}${b.d ? `<ul>${b.d.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>`).join("")
+    + (chyby ? "" : `<div class="hotovo">Hotovo! Kláru teď každý e-mail najde za pár vteřin. ${S.uroven === "zakladni" ? "Zkus úroveň Těžší (pravidla)." : ""}</div>`);
+}
+$("kontrolaBtn").onclick = kontrola;
+$("resetBtn").onclick = () => { S = novyStav(); $("hledat").value = ""; $("odpoved").value = ""; $("vysledek").innerHTML = ""; $("novaPostaTxt").textContent = ""; $("novaPostaBtn").disabled = false; renderPravidla(); render(); };
+
+renderPravidla(); render();
+</script>
+</body>
+</html>
