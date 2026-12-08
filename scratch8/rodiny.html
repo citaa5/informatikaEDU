@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Filip Cihlář">
+<title>Rodinný rozpočet – vaše rodina</title>
+<style>
+  :root { --papir:#F6F1E7; --karta:#FFFDF8; --modra:#23395B; --cihla:#C2553A; --text:#2B2B2B; --linka:#E3D9C6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--papir); color:var(--text); font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size:19px; line-height:1.45; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; color: var(--modra); margin: 0; }
+  h1 { font-size: 34px; }
+  .podtrh { width: 70px; height: 4px; background: var(--cihla); margin: 8px 0 18px; }
+  form { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  label { font-weight:bold; color: var(--modra); }
+  input { font-size: 28px; width: 110px; padding: 6px 10px; border: 2px solid var(--modra); border-radius: 8px; background: #fff; text-align:center; }
+  button { font-size: 20px; padding: 10px 20px; border: none; border-radius: 8px; background: var(--modra); color: #fff; cursor: pointer; }
+  button.vedlejsi { background: transparent; color: var(--modra); border: 2px solid var(--modra); }
+  .chyba { color: var(--cihla); font-weight: bold; min-height: 1.5em; margin-top: 8px; }
+  .karta { background: var(--karta); border-left: 8px solid var(--modra); border-radius: 6px; padding: 22px 24px; margin-top: 18px;
+           box-shadow: 0 2px 10px rgba(0,0,0,.08); animation: vyskoc .45s ease-out; }
+  @keyframes vyskoc { 0% { transform: scale(.85) translateY(30px); opacity: 0; } 70% { transform: scale(1.03); } 100% { transform: none; opacity: 1; } }
+  .hlava { display:flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; }
+  .hlava svg { height: 150px; width: auto; flex: none; }
+  .mala { font-size: 15px; color: #666; }
+  h2 { font-size: 22px; margin-top: 16px; }
+  .cislo { font-size: 40px; font-family: Georgia, serif; color: var(--cihla); }
+  .prikazy { font-family: Consolas, "Courier New", monospace; font-size: 17px; background: #F2ECDF; border-radius: 6px; padding: 10px 14px; margin: 6px 0; }
+  .prikazy div { padding: 2px 0; }
+  .stitek { display:inline-block; border: 2px solid var(--cihla); color: var(--cihla); border-radius: 20px; padding: 1px 12px; margin-right: 6px; font-weight: bold; }
+  ol { padding-left: 24px; margin: 6px 0; }
+  li { margin: 4px 0; }
+  .skryte { display: none; }
+  @media print { form, .chyba, button { display: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rodinný rozpočet</h1>
+  <div class="podtrh"></div>
+  <form id="f" autocomplete="off">
+    <label for="c">Vaše číslo (1–12):</label>
+    <input id="c" type="number" min="1" max="12" inputmode="numeric" required>
+    <button type="submit">Ukázat rodinu</button>
+  </form>
+  <div class="chyba" id="chyba"></div>
+  <div id="vystup"></div>
+</main>
+
+<script>
+// Data stejná jako na tištěných kartách (_zdroj/hra.py, pravidla v3 z 9. 12. 2026). Čísla v tisících Kč.
+const RODINY = [
+  { jmeno:"Novákovi", kdo:"Máma, táta a dvě děti (8 a 12 let). Bydlí v nájmu, mají auto.",
+    prijem:68, prijem_z:"dvě výplaty (táta 41, máma 27)",
+    vydaje:62, vydaje_na:"nájem 20 · energie 6 · jídlo 16 · auto 5 · děti 5 · telefony 2 · ostatní 8",
+    ucet:40, stitky:["děti","auto"], postavy:["muz","zena","dite","dite"] },
+  { jmeno:"Paní Svobodová", kdo:"Maminka sama s dcerou (10 let). Pracuje jako prodavačka, bydlí v nájmu.",
+    prijem:32, prijem_z:"výplata 24 · superdávka od státu 5 · výživné od táty 3",
+    vydaje:30, vydaje_na:"nájem 14 · energie 4 · jídlo 7 · dítě 3 · telefon 1 · ostatní 1",
+    ucet:8, stitky:["děti"], postavy:["zena","dite"] },
+  { jmeno:"Dvořákovi", kdo:"Dva dospělí bez dětí. Splácejí hypotéku na byt, mají auto.",
+    prijem:80, prijem_z:"dvě výplaty (44 a 36)",
+    vydaje:66, vydaje_na:"hypotéka 26 · energie 6 · jídlo 10 · auto 6 · telefony 2 · ostatní 16",
+    ucet:30, stitky:["auto","byt"], postavy:["muz","zena"] },
+  { jmeno:"Kuba", kdo:"19 let, studuje vysokou školu a bydlí na koleji.",
+    prijem:15, prijem_z:"brigáda 12 · rodiče 3",
+    vydaje:13, vydaje_na:"kolej 5 · jídlo 5 · doprava a telefon 2 · ostatní 1",
+    ucet:5, stitky:[], postavy:["student"] },
+  { jmeno:"Horákovi", kdo:"Babička a děda v důchodu. Mají vlastní byt a úspory.",
+    prijem:44, prijem_z:"dva důchody po 22",
+    vydaje:32, vydaje_na:"byt 6 · energie 6 · jídlo 11 · léky 2 · vnoučata 3 · ostatní 4",
+    ucet:150, stitky:["zdraví"], postavy:["deda","babicka"] },
+  { jmeno:"Paní Marková", kdo:"Grafička na živnost (OSVČ): pracuje sama na sebe a sama si platí pojištění. Příjem kolísá.",
+    prijem:40, prijem_z:"zakázky, průměrně 40 (některý měsíc víc, jindy míň)",
+    vydaje:34, vydaje_na:"nájem 15 · energie 4 · jídlo 6 · zálohy na pojištění 9",
+    ucet:50, stitky:["podnikatelka"], postavy:["grafik"] },
+];
+
+// Jednoduché postavy v SVG: hlava + tělo, dospělý vyšší, dítě menší.
+function postava(typ, x) {
+  const m = "#23395B", c = "#C2553A", k = "#E8C9A8", s = "#9A9A9A";
+  const vel = { dite: 0.62, student: 0.92 }[typ] || 1;
+  const h = 150 * vel, y0 = 150 - h, r = 15 * vel, sir = 34 * vel;
+  const telo = { muz:m, zena:c, dite:"#D98B5F", student:m, deda:"#5A6B85", babicka:"#B0705A", grafik:c }[typ];
+  const vlasy = (typ === "deda" || typ === "babicka") ? s : "#4A3426";
+  let g = `<g>`;
+  // nohy
+  g += `<rect x="${x - sir*0.32}" y="${y0 + h*0.68}" width="${sir*0.26}" height="${h*0.32}" rx="3" fill="#3B3B3B"/>`;
+  g += `<rect x="${x + sir*0.06}" y="${y0 + h*0.68}" width="${sir*0.26}" height="${h*0.32}" rx="3" fill="#3B3B3B"/>`;
+  // tělo (zena a babicka mají sukni)
+  if (typ === "zena" || typ === "babicka" || typ === "grafik")
+    g += `<path d="M${x - sir*0.45} ${y0 + h*0.30} L${x + sir*0.45} ${y0 + h*0.30} L${x + sir*0.62} ${y0 + h*0.74} L${x - sir*0.62} ${y0 + h*0.74} Z" fill="${telo}"/>`;
+  else
+    g += `<rect x="${x - sir/2}" y="${y0 + h*0.30}" width="${sir}" height="${h*0.42}" rx="${8*vel}" fill="${telo}"/>`;
+  // hlava a vlasy
+  g += `<circle cx="${x}" cy="${y0 + r + 4}" r="${r}" fill="${k}"/>`;
+  g += `<path d="M${x - r} ${y0 + r + 2} A${r} ${r} 0 0 1 ${x + r} ${y0 + r + 2} Z" fill="${vlasy}"/>`;
+  if (typ === "zena" || typ === "grafik") g += `<rect x="${x - r - 2}" y="${y0 + r}" width="${r*0.5}" height="${r*1.6}" fill="${vlasy}"/><rect x="${x + r*0.55}" y="${y0 + r}" width="${r*0.5}" height="${r*1.6}" fill="${vlasy}"/>`;
+  if (typ === "deda") g += `<line x1="${x + sir*0.75}" y1="${y0 + h*0.45}" x2="${x + sir*0.75}" y2="150" stroke="#6B4F2E" stroke-width="4"/>`;
+  if (typ === "student") g += `<rect x="${x - sir*0.15}" y="${y0 + h*0.30}" width="${sir*0.85}" height="${h*0.35}" rx="4" fill="#8A6F4D" opacity=".9"/>`;
+  if (typ === "grafik") g += `<rect x="${x - sir*0.9}" y="${y0 + h*0.48}" width="${sir*0.8}" height="${sir*0.55}" rx="3" fill="#2B2B2B"/><rect x="${x - sir*0.85}" y="${y0 + h*0.48 + 3}" width="${sir*0.7}" height="${sir*0.42}" fill="#9EC5E8"/>`;
+  return g + `</g>`;
+}
+
+function obrazek(postavy) {
+  const krok = 62, w = postavy.length * krok + 30;
+  let svg = `<svg viewBox="0 0 ${w} 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="postavy rodiny">`;
+  svg += `<line x1="0" y1="151" x2="${w}" y2="151" stroke="#E3D9C6" stroke-width="3"/>`;
+  postavy.forEach((p, i) => svg += postava(p, 45 + i * krok));
+  return svg + `</svg>`;
+}
+
+function ukaz(n) {
+  const i = (n - 1) % 6, r = RODINY[i], par = n <= 6 ? n + 6 : n - 6;
+  const stitky = r.stitky.length ? r.stitky.map(s => `<span class="stitek">${s}</span>`).join("") : "žádné";
+  document.getElementById("vystup").innerHTML = `
+  <div class="karta">
+    <div class="hlava">
+      ${obrazek(r.postavy)}
+      <div>
+        <div class="mala">Číslo <span class="cislo">${n}</span> · stejnou rodinu má číslo ${par}</div>
+        <h1>${r.jmeno}</h1>
+      </div>
+    </div>
+    <p>${r.kdo}</p>
+    <h2>Příjem: ${r.prijem} tisíc Kč měsíčně</h2>
+    <p>${r.prijem_z}</p>
+    <h2>Výdaje: ${r.vydaje} tisíc Kč měsíčně</h2>
+    <p>${r.vydaje_na}</p>
+    <h2>Štítky</h2>
+    <p>${stitky}</p>
+    <h2>Start – zapište do řádku Start</h2>
+    <div class="prikazy">
+      <div>nastav příjem na ${r.prijem}</div><div>nastav výdaje na ${r.vydaje}</div><div>nastav účet na ${r.ucet}</div>
+      <div>nastav spořák na 0</div><div>nastav krypto na 0</div><div>nastav dluh na 0</div><div>nastav pohodu na 5</div>
+    </div>
+    <p><button class="vedlejsi" type="button" onclick="document.getElementById('kolo').classList.toggle('skryte')">Pořadí kroků v jednom měsíci</button></p>
+    <div id="kolo" class="skryte">
+      <ol>
+        <li><b>Výplata:</b> změň účet o (příjem − výdaje)</li>
+        <li><b>Rozhodnutí:</b> peníze, které vám tento měsíc zbyly (příjem − výdaje), dáte celé na jedno místo: nechat na účtu · na spořák (změň účet o&nbsp;−částka, změň spořák o&nbsp;částka) · koupit krypto (totéž s&nbsp;kryptem). Když zbylo 0 nebo méně, nepřesouvá se nic. Nebo místo toho prodáte všechno krypto: změň účet o&nbsp;krypto, pak nastav krypto na 0.</li>
+        <li><b>Nabídka:</b> ano, nebo ne? Platí se jen z&nbsp;účtu. Když na účtu nemáte dost, nejde vzít.</li>
+        <li><b>Událost:</b> řádek se štítkem se vás týká, jen když ten štítek máte. Řádek bez štítku platí pro všechny.</li>
+        <li><b>Kontrola:</b> a) když dluh &gt; 0 → změň dluh o&nbsp;1 · b) když účet &lt; 0 → vezmi ze spořáku, kolik chybí do nuly · c) dokud je účet &lt; 0 → půjčka: změň účet o&nbsp;10, změň dluh o&nbsp;12 (i&nbsp;víckrát)</li>
+      </ol>
+    </div>
+  </div>`;
+}
+
+const pole = document.getElementById("c"), chyba = document.getElementById("chyba");
+document.getElementById("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = Number(pole.value);
+  if (!Number.isInteger(n) || n < 1 || n > 12) { chyba.textContent = "Zadejte číslo od 1 do 12."; return; }
+  chyba.textContent = "";
+  history.replaceState(null, "", "#" + n);
+  ukaz(n);
+});
+// odkaz s číslem (rodiny.html#7) ukáže rodinu rovnou
+const h = Number(location.hash.slice(1));
+if (Number.isInteger(h) && h >= 1 && h <= 12) { pole.value = h; ukaz(h); }
+</script>
+</body>
+</html>
