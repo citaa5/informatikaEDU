@@ -33,11 +33,26 @@
   ol { padding-left: 24px; margin: 6px 0; }
   li { margin: 4px 0; }
   .skryte { display: none; }
+  main.siroka { max-width: 1060px; }
+  .tab-obal { overflow-x: auto; margin-top: 8px; }
+  table.hra { border-collapse: collapse; width: 100%; min-width: 780px; background: #fff; }
+  table.hra th, table.hra td { border: 1px solid var(--modra); padding: 4px; text-align: center; font-size: 16px; }
+  table.hra th { background: #E9DFCB; color: var(--modra); }
+  table.hra td.l { text-align: left; font-weight: bold; white-space: nowrap; }
+  table.hra input { font-size: 18px; width: 64px; padding: 4px; border: 1px solid #B9AE98; border-radius: 4px; text-align: center; }
+  table.hra select { font-size: 16px; padding: 4px; border: 1px solid #B9AE98; border-radius: 4px; background: #fff; }
+  table.hra tr.zmeneno td { background: #FBF6EC; }
+  .vysledek { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-family: Georgia, serif; color: var(--modra); font-size: 20px; }
+  .vysledek input { font-size: 24px; width: 100px; padding: 4px 8px; border: 2px solid var(--modra); border-radius: 6px; text-align: center; }
+  .ok { color: #23395B; font-weight: bold; } .ne { color: var(--cihla); font-weight: bold; }
+  .kroky { background: var(--karta); border-left: 8px solid var(--cihla); border-radius: 6px; padding: 14px 20px; margin-top: 18px; }
+  .kroky ol { font-size: 17px; }
+  .kroky p { font-size: 17px; margin: 6px 0; }
   @media print { form, .chyba, button { display: none; } body { background: #fff; } }
 </style>
 </head>
 <body>
-<main>
+<main class="siroka">
   <h1>Rodinný rozpočet</h1>
   <div class="podtrh"></div>
   <form id="f" autocomplete="off">
@@ -136,8 +151,20 @@ function ukaz(n) {
       <div>nastav příjem na ${r.prijem}</div><div>nastav výdaje na ${r.vydaje}</div><div>nastav účet na ${r.ucet}</div>
       <div>nastav spořák na 0</div><div>nastav krypto na 0</div><div>nastav dluh na 0</div><div>nastav pohodu na 5</div>
     </div>
-    <p><button class="vedlejsi" type="button" onclick="document.getElementById('kolo').classList.toggle('skryte')">Pořadí kroků v jednom měsíci</button></p>
-    <div id="kolo" class="skryte">
+  </div>
+
+  <div class="karta">
+    <h1>Tabulka</h1>
+    <p class="mala">Do řádku zapište stav <b>na konci měsíce</b> (po kroku 5). Čísla jsou v tisících Kč. Zapsané se ukládá v tomhle prohlížeči.</p>
+    <div class="tab-obal"><table class="hra" id="tab"></table></div>
+    <div class="vysledek">Výsledek = účet + spořák + krypto − dluh + 3 × pohoda = <input id="vysl" type="number" inputmode="numeric">
+      <button class="vedlejsi" type="button" id="overit">Ověřit součet</button> <span id="overeni"></span></div>
+    <p><button class="vedlejsi" type="button" id="smazat">Smazat tabulku</button></p>
+  </div>
+
+  <div class="kroky">
+    <h2 style="margin-top:0">Jeden měsíc – pořád stejné pořadí</h2>
+    <div id="kolo">
       <ol>
         <li><b>Výplata:</b> změň účet o (příjem − výdaje)</li>
         <li><b>Rozhodnutí:</b> peníze, které vám tento měsíc zbyly (příjem − výdaje), dáte celé na jedno místo: nechat na účtu · na spořák (změň účet o&nbsp;−částka, změň spořák o&nbsp;částka) · koupit krypto (totéž s&nbsp;kryptem). Když zbylo 0 nebo méně, nepřesouvá se nic. Nebo místo toho prodáte všechno krypto: změň účet o&nbsp;krypto, pak nastav krypto na 0.</li>
@@ -145,8 +172,71 @@ function ukaz(n) {
         <li><b>Událost:</b> řádek se štítkem se vás týká, jen když ten štítek máte. Řádek bez štítku platí pro všechny.</li>
         <li><b>Kontrola:</b> a) když dluh &gt; 0 → změň dluh o&nbsp;1 · b) když účet &lt; 0 → vezmi ze spořáku, kolik chybí do nuly · c) dokud je účet &lt; 0 → půjčka: změň účet o&nbsp;10, změň dluh o&nbsp;12 (i&nbsp;víckrát)</li>
       </ol>
+      <p><b>nastav X na …</b> → staré číslo vyhodíš a napíšeš nové. &nbsp; <b>změň X o …</b> → k&nbsp;číslu přičteš (nebo odečteš).</p>
+      <p><b>Konec hry:</b> banka připíše úrok – za každých celých 50 na spořáku změň spořák o&nbsp;1 (řádek Úrok).</p>
+      <p>Porovnáváte se jen s&nbsp;dvojicí, která má stejnou rodinu (číslo ${par}).</p>
     </div>
   </div>`;
+  tabulka(n);
+}
+
+// ---------- online tabulka pro dvojici (místo papírové) ----------
+const SLOUPCE = ["prijem", "vydaje", "ucet", "sporak", "krypto", "dluh", "pohoda"];
+const NAZVY = ["příjem", "výdaje", "účet", "spořák", "krypto", "dluh", "pohoda"];
+const RADKY = ["Start", "Měsíc 1", "Měsíc 2", "Měsíc 3", "Měsíc 4", "Měsíc 5", "Měsíc 6", "Úrok"];
+const ROZH = ["", "účet", "spořák", "krypto", "prodej"];
+const NAB = ["", "ano", "ne"], NAB1 = ["", "hned", "splátky", "ne"];
+
+function klic(n) { return "rodinny-rozpocet-" + n; }
+function nacti(n) { try { return JSON.parse(localStorage.getItem(klic(n))) || {}; } catch (e) { return {}; } }
+function uloz(n, d) { try { localStorage.setItem(klic(n), JSON.stringify(d)); } catch (e) {} }
+
+function vyber(id, moznosti, hodnota) {
+  return `<select data-id="${id}">` + moznosti.map(m => `<option${m === hodnota ? " selected" : ""}>${m}</option>`).join("") + `</select>`;
+}
+
+function tabulka(n) {
+  const d = nacti(n), t = document.getElementById("tab");
+  let html = "<tr><th></th><th>Rozhodnutí</th><th>Nabídka</th>" + NAZVY.map(x => `<th>${x}</th>`).join("") + "</tr>";
+  RADKY.forEach((nazev, r) => {
+    html += `<tr><td class="l">${nazev}</td>`;
+    if (r === 0 || r === 7) html += "<td>–</td><td>–</td>";
+    else html += `<td>${vyber(r + "-rozh", ROZH, d[r + "-rozh"] || "")}</td><td>${vyber(r + "-nab", r === 1 ? NAB1 : NAB, d[r + "-nab"] || "")}</td>`;
+    SLOUPCE.forEach(s => {
+      const id = r + "-" + s;
+      if (r === 7 && s !== "sporak") html += "<td>–</td>";
+      else html += `<td><input type="number" inputmode="numeric" data-id="${id}" value="${d[id] ?? ""}"></td>`;
+    });
+    html += "</tr>";
+  });
+  t.innerHTML = html;
+  document.getElementById("vysl").value = d.vysl ?? "";
+  document.getElementById("overeni").textContent = "";
+  const zmena = e => {
+    const id = e.target.dataset.id || (e.target.id === "vysl" ? "vysl" : null);
+    if (!id) return;
+    const d2 = nacti(n); d2[id] = e.target.value; uloz(n, d2);
+  };
+  t.oninput = zmena; t.onchange = zmena;
+  document.getElementById("vysl").oninput = zmena;
+  document.getElementById("overit").onclick = () => overit(n);
+  document.getElementById("smazat").onclick = () => {
+    if (confirm("Opravdu smazat celou tabulku?")) { localStorage.removeItem(klic(n)); tabulka(n); }
+  };
+}
+
+// Ověří jen součet podle vzorce z posledního vyplněného řádku (hru za žáky nepočítá).
+function overit(n) {
+  const d = nacti(n), out = document.getElementById("overeni");
+  let posl = -1;
+  for (let r = 6; r >= 0; r--) if (SLOUPCE.every(s => d[r + "-" + s] !== undefined && d[r + "-" + s] !== "")) { posl = r; break; }
+  if (posl < 0) { out.className = "ne"; out.textContent = "Nejdřív vyplňte celý řádek."; return; }
+  const v = s => Number(d[posl + "-" + s]);
+  const sporak = (d["7-sporak"] !== undefined && d["7-sporak"] !== "" && posl === 6) ? Number(d["7-sporak"]) : v("sporak");
+  const spravne = v("ucet") + sporak + v("krypto") - v("dluh") + 3 * v("pohoda");
+  if (d.vysl === undefined || d.vysl === "") { out.className = "ne"; out.textContent = "Napište výsledek."; return; }
+  if (Number(d.vysl) === spravne) { out.className = "ok"; out.textContent = "✓ součet sedí (" + RADKY[posl] + (posl === 6 && sporak !== v("sporak") ? " + úrok" : "") + ")"; }
+  else { out.className = "ne"; out.textContent = "Součet nesedí – zkontrolujte vzorec."; }
 }
 
 const pole = document.getElementById("c"), chyba = document.getElementById("chyba");
